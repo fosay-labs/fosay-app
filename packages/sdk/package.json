@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "16.4.1",
-    "@x402/core": "2.30.0",
-    "@x402/stellar": "2.30.0",
+    "@x402/core": "2.32.0",
+    "@x402/stellar": "2.32.0",
     "buffer": "6.0.3",
-    "smart-account-kit": "0.10.0",
+    "smart-account-kit": "0.11.0",
     "zod": "4.6.7"
   }
 }
