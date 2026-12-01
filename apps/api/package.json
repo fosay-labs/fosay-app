@@ -16,7 +16,7 @@
   "dependencies": {
     "@fosay/sdk": "workspace:*",
     "@hono/node-server": "2.1.6",
-    "@stellar/stellar-sdk": "16.4.1",
+    "@stellar/stellar-sdk": "17.4.0",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.17",
     "postgres": "4.1.0",
