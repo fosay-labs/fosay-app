@@ -14,7 +14,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "16.4.1",
+    "@stellar/stellar-sdk": "17.4.0",
     "@x402/core": "2.30.0",
     "@x402/stellar": "2.30.0",
     "buffer": "6.0.3",
