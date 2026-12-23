@@ -3,7 +3,13 @@
  * and owner-signed contract calls. The owner signs with an Ed25519 key that stands in for
  * the passkey the web app uses; both are external signers of the same OZ smart account.
  */
-import { addressAuthEntries, hostFunction, simulate } from '@fosay/sdk';
+import {
+  addressAuthEntries,
+  addressCredentials,
+  hostFunction,
+  isAddressCredentials,
+  simulate,
+} from '@fosay/sdk';
 import type { FosayConfig } from '@fosay/sdk';
 import {
   Address,
@@ -65,7 +71,7 @@ export async function send(
     if (signAuth) {
       const exp = (await server.getLatestLedger()).sequence + 60;
       const signed = await Promise.all(
-        entries.map((e) => (e.credentials.type === 'sorobanCredentialsAddress' ? signAuth(e, exp) : e)),
+        entries.map((e) => (isAddressCredentials(e.credentials) ? signAuth(e, exp) : e)),
       );
       tx = await build(Operation.invokeHostFunction({ func: hostFunction(tx), auth: signed }));
       sim = await simulate(server, tx);
@@ -117,8 +123,8 @@ export function ownerSigner(cfg: FosayConfig, owner: Keypair, contextRuleIds: nu
   const scheme = KNOWN_AUTH_DIGEST_SCHEMES[cfg.accountWasmHash];
   if (!scheme) throw new Error(`no auth digest scheme for account wasm ${cfg.accountWasmHash}`);
   return (entry, expiration) => {
-    const creds = entry.credentials;
-    if (creds.type !== 'sorobanCredentialsAddress') return Promise.resolve(entry);
+    const creds = addressCredentials(entry.credentials);
+    if (!creds) return Promise.resolve(entry);
     const { authDigest } = computeEntryAuthDigest(
       cfg.networkPassphrase,
       entry,
@@ -143,10 +149,12 @@ export function ownerSigner(cfg: FosayConfig, owner: Keypair, contextRuleIds: nu
     ]);
     return Promise.resolve(
       new xdr.SorobanAuthorizationEntry({
-        credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        credentials: (entry.credentials.type === 'sorobanCredentialsAddressV2'
+          ? xdr.SorobanCredentials.sorobanCredentialsAddressV2
+          : xdr.SorobanCredentials.sorobanCredentialsAddress)(
           new xdr.SorobanAddressCredentials({
-            address: creds.address.address,
-            nonce: creds.address.nonce,
+            address: creds.address,
+            nonce: creds.nonce,
             signatureExpirationLedger: expiration,
             signature: payload,
           }),
