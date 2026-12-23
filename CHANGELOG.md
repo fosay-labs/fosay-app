@@ -7,6 +7,8 @@ versions follow [SemVer](https://semver.org/).
 
 ### Added
 
+- Keeper workflow and `keeper:once`: renews contract and wallet TTLs daily from GitHub Actions,
+  with no database or server, so a stopped hosted API can no longer let entries be archived.
 - `apps/demo` and the daily Live demo workflow: a paid x402 API on testnet that a FOSAY agent pays
   within its mandate, asks to exceed, and is approved for, with every transaction linked.
 

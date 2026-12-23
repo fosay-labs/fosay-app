@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "secrets": "node scripts/gen-secrets.mjs"
+    "secrets": "node scripts/gen-secrets.mjs",
+    "keeper:once": "tsx src/keeper/once.ts"
   },
   "dependencies": {
     "@fosay/sdk": "workspace:*",
