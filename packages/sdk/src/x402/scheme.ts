@@ -17,7 +17,7 @@ export interface PaymentPreflight {
   payTo: string;
   remaining: bigint;
   maxPerTx: bigint;
-  reason: 'over_per_tx_cap' | 'over_budget' | 'over_call_cap';
+  reason: 'over_per_tx_cap' | 'over_budget' | 'over_call_cap' | 'over_recipient_budget';
 }
 
 /** The CAIP-2 id x402 uses for a FOSAY network. */
@@ -106,6 +106,11 @@ export class FosayExactStellarScheme implements SchemeNetworkClient {
       over('over_call_cap');
     if (amount > mandate.maxPerTx) over('over_per_tx_cap');
     if (amount > remaining) over('over_budget');
+    // A recipient with its own budget (set_recipient_limits) may have less left than the mandate.
+    if (mandate.recipientLimits?.some((l) => l.to === req.payTo)) {
+      const left = await this.client.remainingFor(wallet, payRule, req.payTo);
+      if (amount > left) over('over_recipient_budget');
+    }
 
     // Build, simulate, sign the wallet's auth entry with the agent key, re-simulate.
     const server = this.client.server;

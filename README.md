@@ -75,7 +75,7 @@ Run it yourself: `pnpm --filter @fosay/demo live` (Node 22; it only needs intern
 | ---------------------- | ---------------------------------------------------------------------------------------- |
 | Web app                | [fosay-labs.github.io/fosay-app](https://fosay-labs.github.io/fosay-app/) (GitHub Pages) |
 | API                    | Render free web service + Supabase Postgres ([setup](docs/HOSTING.md))                   |
-| `fosay-mandate-policy` | `CABMDEJEXOIBR4F6TDIYQ7CA5GFENXAYDRA4WH7V4QR7PAMTFIEQWWQ5`                               |
+| `fosay-mandate-policy` | `CB7D533QIWR2NEJ4OPZWDK4ZDNT5EI5EZ2MYCZVW2Y3ZA4PSBWCBOWTR`                               |
 | `fosay-approvals`      | `CAZDF7XQSKLZK5JG4FPCG6ZSGK3C4ZGNBKHU3VYDPQSZWLX2HPRXJCIU`                               |
 | OZ smart account WASM  | `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`                       |
 | USDC (testnet SAC)     | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`                               |
@@ -153,7 +153,7 @@ The agent key stays in `~/.fosay/agent.key` on the agent's machine; tools never 
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-146 tests: sdk 32, agent 15, mcp 5, tools 12, demo 5, api 66 (on PGlite, with real testnet events and
+150 tests: sdk 36, agent 15, mcp 5, tools 12, demo 5, api 66 (on PGlite, with real testnet events and
 transaction envelopes as fixtures), web 11. CI runs all of them on every push and pull request.
 
 **Testnet walkthrough (2026-11-09),** real Chromium with a virtual passkey, run twice: once

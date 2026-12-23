@@ -1,4 +1,4 @@
-import { FosayError, TESTNET, decodePairing, mandateHash, toHex } from '@fosay/sdk';
+import { FosayError, decodePairing, mandateHash, toHex } from '@fosay/sdk';
 import type { MandateDoc, FosayClient } from '@fosay/sdk';
 import { Contract } from '@stellar/stellar-sdk';
 import type { rpc } from '@stellar/stellar-sdk';
@@ -15,9 +15,10 @@ import { createPusher } from '../push/notify';
 import { baseEnv } from './app.test';
 import { fixtureEvents } from './decode.test';
 import { testDb } from './testdb';
+import { FIXTURE_NET } from './fixture-net';
 
 const { token, events } = fixtureEvents();
-const cfg = { ...TESTNET, usdcId: token };
+const cfg = { ...FIXTURE_NET, usdcId: token };
 
 async function seeded(): Promise<Db> {
   const db = await testDb();
@@ -62,7 +63,7 @@ describe('read routes', () => {
     const list = (await (await a.request(`/intents?account=${'C'.repeat(56)}`)).json()) as { error?: string };
     expect(list.error).toBe('bad_request');
 
-    const proposals = events.filter((e) => e.contractId === TESTNET.approvalsId);
+    const proposals = events.filter((e) => e.contractId === FIXTURE_NET.approvalsId);
     expect(proposals.length).toBeGreaterThan(0);
     // a wallet that has both a mandate (current policy) and approval requests
     const allIntents = await db.query.intents.findMany();
@@ -101,7 +102,7 @@ describe('pairing and mandate docs', () => {
     v: 1,
     agentName: 'bot',
     purpose: 'research',
-    token: TESTNET.usdcId,
+    token: FIXTURE_NET.usdcId,
     budget: '50000000',
     periodLedgers: 17280,
     maxPerTx: '20000000',
@@ -109,7 +110,7 @@ describe('pairing and mandate docs', () => {
     validUntilLedger: null,
     createdAt: '2026-11-09T12:00:00.000Z',
   };
-  const wallet = events.find((e) => e.contractId === TESTNET.mandatePolicyId)?.topic[1];
+  const wallet = events.find((e) => e.contractId === FIXTURE_NET.mandatePolicyId)?.topic[1];
 
   it('stores mandate docs under the SDK hash', async () => {
     const a = app(await testDb());

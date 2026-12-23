@@ -5,7 +5,7 @@ When a policy fails inside the account's `__check_auth`, the transaction shows o
 `decodeSimulationError` in `@fosay/sdk` extracts it into a `FosayError` with `code` set to
 the name below.
 
-## fosay-mandate-policy (4100–4110)
+## fosay-mandate-policy (4100–4111)
 
 | Code | Name | Raised by | Meaning | What the client should do |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ the name below.
 | 4108 | `RecipientNotAllowed` | `enforce` | Recipient not in the allowlist | Agent: open an approval request |
 | 4109 | `BudgetExceeded` | `enforce` | Window spend + amount over budget | Agent: open an approval request, or wait |
 | 4110 | `MathOverflow` | `enforce`, views | Checked arithmetic overflowed | Report it as a bug |
+| 4111 | `RecipientLimitExceeded` | `enforce` | The payment is over this recipient's own budget (`set_recipient_limits`) | The agent asks the owner for approval instead |
 
 ## fosay-approvals (4200–4208)
 

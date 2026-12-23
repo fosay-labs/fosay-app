@@ -5,6 +5,21 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Testnet now uses the mandate policy with per-recipient budgets,
+  `CB7D533QIWR2NEJ4OPZWDK4ZDNT5EI5EZ2MYCZVW2Y3ZA4PSBWCBOWTR` (fosay-contract, 23 Dec 2026).
+  Agents connected earlier stay on `CABMDEJE…WWQ5` until they are reconnected.
+- The agent's x402 preflight checks a recipient's own budget (`remaining_for`) when the mandate
+  has one, so a payment over it becomes an approval request (`over_recipient_budget`).
+- The daily live demo also caps the merchant at 1 FUSD a day and shows the agent asking once
+  that cap is used.
+
+### Added
+
+- SDK: `remainingFor`, `setRecipientLimitsInvoke`, `validateRecipientLimits`,
+  `recipientLimitsToScVal`, `Mandate.recipientLimits`, error 4111 `RecipientLimitExceeded`.
+
 ### Added
 
 - Keeper workflow and `keeper:once`: renews contract and wallet TTLs daily from GitHub Actions,

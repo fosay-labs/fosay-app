@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { TESTNET } from '@fosay/sdk';
 import { xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 
 import { decodeEvent } from '../indexer/decode';
 import type { FosayEvent, RawEvent } from '../indexer/decode';
+import { FIXTURE_NET } from './fixture-net';
 
 interface RawFixture {
   token: string;
@@ -42,7 +42,7 @@ export function fixtureEvents(): { token: string; events: RawEvent[] } {
 describe('decodeEvent on real testnet events', () => {
   const { token, events } = fixtureEvents();
   const decoded = events
-    .map((e) => decodeEvent(TESTNET, token, e))
+    .map((e) => decodeEvent(FIXTURE_NET, token, e))
     .filter((e): e is FosayEvent => e !== null);
 
   it('decodes every tracked kind and skips mint events', () => {
@@ -80,7 +80,7 @@ describe('decodeEvent on real testnet events', () => {
   it('ignores other contracts and failed calls', () => {
     const e = events[0];
     if (!e) throw new Error('empty fixture');
-    expect(decodeEvent(TESTNET, token, { ...e, contractId: 'COTHER' })).toBeNull();
-    expect(decodeEvent(TESTNET, token, { ...e, inSuccessfulContractCall: false })).toBeNull();
+    expect(decodeEvent(FIXTURE_NET, token, { ...e, contractId: 'COTHER' })).toBeNull();
+    expect(decodeEvent(FIXTURE_NET, token, { ...e, inSuccessfulContractCall: false })).toBeNull();
   });
 });

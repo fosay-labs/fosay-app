@@ -6,7 +6,16 @@ export const MANDATE_LIMITS = {
   minPeriodLedgers: 8,
   maxPeriodLedgers: 535_680,
   maxRecipients: 20,
+  /** Recipients with their own budget (`set_recipient_limits`). */
+  maxRecipientLimits: 5,
 } as const;
+
+/** A recipient with its own rolling budget inside the mandate (`set_recipient_limits`). */
+export interface RecipientLimit {
+  to: string;
+  /** Most the agent may pay `to` in any rolling window of the mandate's period, base units. */
+  budget: bigint;
+}
 
 /** USDC and FOSAY test assets use 7 decimals. */
 export const TOKEN_DECIMALS = 7;
@@ -60,6 +69,38 @@ export function mandateParamsToScVal(p: MandateParamsInput): xdr.ScVal {
     entry('period_ledgers', scv.u32(p.periodLedgers)),
     entry('recipients', scv.vec(p.recipients.map(scv.address))),
   ]);
+}
+
+/**
+ * Throws `RangeError` if `set_recipient_limits` would reject these limits with
+ * `InvalidParams`: at most 5, each budget in 1..=mandate budget, no recipient twice, and each
+ * on the allowlist when there is one.
+ */
+export function validateRecipientLimits(
+  limits: readonly RecipientLimit[],
+  mandate: { budget: bigint; recipients: readonly string[] },
+): void {
+  if (limits.length > MANDATE_LIMITS.maxRecipientLimits)
+    throw new RangeError(`at most ${MANDATE_LIMITS.maxRecipientLimits} recipient limits`);
+  const seen = new Set<string>();
+  for (const l of limits) {
+    if (l.budget <= 0n || l.budget > mandate.budget)
+      throw new RangeError(`the limit for ${l.to} must be in 1..=the mandate budget`);
+    if (seen.has(l.to)) throw new RangeError(`${l.to} is listed twice`);
+    if (mandate.recipients.length > 0 && !mandate.recipients.includes(l.to))
+      throw new RangeError(`${l.to} is not on the mandate allowlist`);
+    seen.add(l.to);
+  }
+}
+
+/** `Vec<RecipientLimit>` as the contract expects it (structs as sorted-key maps). */
+export function recipientLimitsToScVal(limits: readonly RecipientLimit[]): xdr.ScVal {
+  const entry = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: scv.symbol(k), val: v });
+  return scv.vec(
+    limits.map((l) =>
+      xdr.ScVal.scvMap([entry('budget', scv.i128(l.budget)), entry('to', scv.address(l.to))]),
+    ),
+  );
 }
 
 /** "12.5" → 125000000n (7 decimals). Rejects more precision than the token has. */
