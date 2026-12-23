@@ -66,9 +66,7 @@ export function hostFunction(tx: Transaction): xdr.HostFunction {
 export function addressAuthEntries(
   sim: rpc.Api.SimulateTransactionSuccessResponse,
 ): xdr.SorobanAuthorizationEntry[] {
-  return (sim.result?.auth ?? []).filter(
-    (e) => e.credentials.type === 'sorobanCredentialsAddress',
-  );
+  return (sim.result?.auth ?? []).filter((e) => e.credentials.type === 'sorobanCredentialsAddress');
 }
 
 /** Rebuilds `tx` with signed auth entries, re-simulates (enforcing) and assembles it. */

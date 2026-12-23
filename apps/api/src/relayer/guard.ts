@@ -47,7 +47,8 @@ export async function checkRelayRequest(
   if (auth.length > MAX_AUTH_ENTRIES) return deny('too many auth entries');
   for (const a of auth) {
     const creds = a.credentials;
-    if (creds.type !== 'sorobanCredentialsAddress') return deny('source-account credentials are not accepted');
+    if (creds.type !== 'sorobanCredentialsAddress')
+      return deny('source-account credentials are not accepted');
     const who = Address.fromScAddress(creds.address.address).toString();
     if (who === deps.relayerAddress) return deny('auth for the relayer account is not accepted');
   }
@@ -86,7 +87,8 @@ export async function checkRelayRequest(
   }
 
   if (func.type === 'hostFunctionTypeCreateContractV2' || func.type === 'hostFunctionTypeCreateContract') {
-    const args = func.type === 'hostFunctionTypeCreateContractV2' ? func.createContractV2 : func.createContract;
+    const args =
+      func.type === 'hostFunctionTypeCreateContractV2' ? func.createContractV2 : func.createContract;
     const exec = args.executable;
     if (exec.type !== 'contractExecutableWasm') return deny('only wasm contract deployments are relayed');
     if (Buffer.from(exec.wasmHash.value).toString('hex') !== deps.cfg.accountWasmHash)

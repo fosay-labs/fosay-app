@@ -25,8 +25,7 @@ function walletEntries(entries: xdr.SorobanAuthorizationEntry[], wallet: string)
   return entries.filter((e) => {
     const c = e.credentials;
     return (
-      c.type === 'sorobanCredentialsAddress' &&
-      Address.fromScAddress(c.address.address).toString() === wallet
+      c.type === 'sorobanCredentialsAddress' && Address.fromScAddress(c.address.address).toString() === wallet
     );
   });
 }

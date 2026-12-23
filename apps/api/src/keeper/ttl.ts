@@ -122,7 +122,8 @@ export function codeKeysOf(entries: rpc.Api.LedgerEntryResult[]): xdr.LedgerKey[
     const val = e.val.contractData.val;
     if (val.type !== 'scvContractInstance') continue;
     const exec = val.instance.executable;
-    if (exec.type === 'contractExecutableWasm') out.push(codeKey(Buffer.from(exec.wasmHash.value).toString('hex')));
+    if (exec.type === 'contractExecutableWasm')
+      out.push(codeKey(Buffer.from(exec.wasmHash.value).toString('hex')));
   }
   return out;
 }
