@@ -1,0 +1,23 @@
+{
+  "name": "@fosay/demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FOSAY live demo: a paid x402 API on Stellar testnet and an agent that pays it, asks for approval over budget, and gets approved.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "paid-api": "tsx src/paid-api-cli.ts",
+    "live": "tsx src/live.ts"
+  },
+  "dependencies": {
+    "@fosay/agent": "workspace:*",
+    "@fosay/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "@x402/core": "2.35.0",
+    "@x402/stellar": "2.35.0",
+    "smart-account-kit": "0.11.1",
+    "tsx": "4.23.15"
+  }
+}
