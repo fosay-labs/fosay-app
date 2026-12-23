@@ -59,6 +59,7 @@ export default defineConfig({
           { text: 'Local setup', link: '/developers/local-setup' },
           { text: 'SDK and agent runtime', link: '/developers/sdk' },
           { text: 'MCP server', link: '/developers/mcp' },
+          { text: 'Agent frameworks', link: '/developers/agent-frameworks' },
           { text: 'HTTP API', link: '/developers/api' },
           { text: 'Hosting', link: '/developers/hosting' },
         ],

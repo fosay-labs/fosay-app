@@ -1,0 +1,59 @@
+name: Keeper
+
+# Renews the TTL of the FOSAY contracts, the OZ contracts they depend on, and every wallet
+# with an installed mandate, without the hosted API. It runs from CI on a schedule, so a
+# sleeping or missing API server can't let entries be archived (that happened on testnet
+# before 23 Dec 2026). Wallets seen on earlier runs are carried in the Actions cache, so a
+# wallet stays kept after its mandate event leaves RPC retention (about 7 days).
+#
+# No setup needed: the fee payer is a throwaway testnet key funded by Friendbot each run.
+# Optional: a KEEPER_SECRET repository secret to pay from a fixed account, and a
+# FOSAY_KEEPER_WALLETS repository variable (`wallet:payRule,…`) to add wallets by hand.
+
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/api/src/keeper/**
+      - .github/workflows/keeper.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    name: renew testnet TTLs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @fosay/api...
+      - name: Restore known wallets
+        uses: actions/cache/restore@v4
+        with:
+          path: .keeper/state.json
+          key: fosay-keeper-${{ github.run_id }}
+          restore-keys: fosay-keeper-
+      - name: Keeper pass
+        env:
+          KEEPER_STATE_FILE: ${{ github.workspace }}/.keeper/state.json
+          KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
+          FOSAY_KEEPER_WALLETS: ${{ vars.FOSAY_KEEPER_WALLETS }}
+        run: pnpm --filter @fosay/api keeper:once
+      - name: Save known wallets
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .keeper/state.json
+          key: fosay-keeper-${{ github.run_id }}

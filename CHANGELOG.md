@@ -7,11 +7,24 @@ versions follow [SemVer](https://semver.org/).
 
 ### Added
 
+- Keeper workflow and `keeper:once`: renews contract and wallet TTLs daily from GitHub Actions,
+  with no database or server, so a stopped hosted API can no longer let entries be archived.
+- `apps/demo` and the daily Live demo workflow: a paid x402 API on testnet that a FOSAY agent pays
+  within its mandate, asks to exceed, and is approved for, with every transaction linked.
+- `@fosay/tools`: the five FOSAY wallet tools for the Vercel AI SDK (`@fosay/tools/ai-sdk`),
+  the OpenAI Agents SDK (`@fosay/tools/openai-agents`, strict schemas) and LangChain.js
+  (`@fosay/tools/langchain`), from one shared definition. Each adapter is tested by running the
+  framework's own tool loop.
 - Budgets in more than one asset: the agent can carry extra `:pay` rules, one per token
   (`assets` in the identity and pairing code, or `FOSAY_ASSET_RULES`). `fosayFetch` pays in
   the asset the API asks for from that asset's budget, approval requests keep the asset,
   `status()` lists every asset, and the signing allowlist only signs a token's transfer under
   its own rule. Contracts unchanged (they already allowed this).
+
+### Changed
+
+- `@fosay/mcp` now registers its tools from the shared `@fosay/tools` definitions. Tool names,
+  inputs and outputs are unchanged.
 
 ## [0.1.0-testnet] - 2026-11-09
 
