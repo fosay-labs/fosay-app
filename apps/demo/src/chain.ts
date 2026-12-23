@@ -16,7 +16,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from 'smart-account-kit';
+import { KNOWN_AUTH_DIGEST_SCHEMES, computeEntryAuthDigest } from 'smart-account-kit';
 
 export const UNIT = 10_000_000n;
 
@@ -60,7 +60,9 @@ export async function send(
   if (soroban) {
     let sim = await simulate(server, tx);
     const entries = sim.result?.auth ?? [];
-    if (signAuth && addressAuthEntries(sim).length > 0) {
+    if (signAuth && addressAuthEntries(sim).length === 0)
+      throw new Error('expected an address auth entry to sign, simulation returned none');
+    if (signAuth) {
       const exp = (await server.getLatestLedger()).sequence + 60;
       const signed = await Promise.all(
         entries.map((e) => (e.credentials.type === 'sorobanCredentialsAddress' ? signAuth(e, exp) : e)),
@@ -106,18 +108,53 @@ export function failureDetail(res: rpc.Api.GetTransactionResponse): string {
   return text.length ? text.join(' | ') : 'no diagnostic events';
 }
 
-/** Signs a wallet's auth entry as the owner, under the given context rule ids. */
+/**
+ * Signs a wallet's auth entry as the owner, under the given context rule ids. It builds the
+ * OZ AuthPayload itself from smart-account-kit's digest, because the kit's generic signer
+ * refuses admin calls on the account (such as `add_context_rule`), which the owner must sign.
+ */
 export function ownerSigner(cfg: FosayConfig, owner: Keypair, contextRuleIds: number[]): AuthSigner {
-  const signer = Ed25519Signer.fromSecret(owner.secret(), cfg.ed25519VerifierId);
   const scheme = KNOWN_AUTH_DIGEST_SCHEMES[cfg.accountWasmHash];
   if (!scheme) throw new Error(`no auth digest scheme for account wasm ${cfg.accountWasmHash}`);
-  return (entry, expiration) =>
-    signAuthEntryWithSigners(entry, [signer], {
-      networkPassphrase: cfg.networkPassphrase,
-      authDigestScheme: scheme,
-      contextRuleIds,
+  return (entry, expiration) => {
+    const creds = entry.credentials;
+    if (creds.type !== 'sorobanCredentialsAddress') return Promise.resolve(entry);
+    const { authDigest } = computeEntryAuthDigest(
+      cfg.networkPassphrase,
+      entry,
       expiration,
-    });
+      contextRuleIds,
+      scheme,
+    );
+    const payload = xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol('context_rule_ids'),
+        val: xdr.ScVal.scvVec(contextRuleIds.map((id) => xdr.ScVal.scvU32(id))),
+      }),
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol('signers'),
+        val: xdr.ScVal.scvMap([
+          new xdr.ScMapEntry({
+            key: externalSigner(cfg.ed25519VerifierId, owner),
+            val: xdr.ScVal.scvBytes(Buffer.from(owner.sign(authDigest))),
+          }),
+        ]),
+      }),
+    ]);
+    return Promise.resolve(
+      new xdr.SorobanAuthorizationEntry({
+        credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+          new xdr.SorobanAddressCredentials({
+            address: creds.address.address,
+            nonce: creds.address.nonce,
+            signatureExpirationLedger: expiration,
+            signature: payload,
+          }),
+        ),
+        rootInvocation: entry.rootInvocation,
+      }),
+    );
+  };
 }
 
 // ---- ScVal helpers for OZ smart-account calls ----
