@@ -1,3 +1,4 @@
+import { addressCredentials } from '@fosay/sdk';
 import type { FosayConfig } from '@fosay/sdk';
 import { Address, scValToNative } from '@stellar/stellar-sdk';
 import type { xdr } from '@stellar/stellar-sdk';
@@ -46,10 +47,14 @@ export async function checkRelayRequest(
 ): Promise<GuardResult> {
   if (auth.length > MAX_AUTH_ENTRIES) return deny('too many auth entries');
   for (const a of auth) {
-    const creds = a.credentials;
-    if (creds.type !== 'sorobanCredentialsAddress')
-      return deny('source-account credentials are not accepted');
-    const who = Address.fromScAddress(creds.address.address).toString();
+    const creds = addressCredentials(a.credentials);
+    if (!creds)
+      return deny(
+        a.credentials.type === 'sorobanCredentialsSourceAccount'
+          ? 'source-account credentials are not accepted'
+          : 'credentials with delegates are not accepted',
+      );
+    const who = Address.fromScAddress(creds.address).toString();
     if (who === deps.relayerAddress) return deny('auth for the relayer account is not accepted');
   }
 

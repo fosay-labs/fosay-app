@@ -1,3 +1,4 @@
+import { addressCredentials } from '@fosay/sdk';
 import { Address, scValToNative } from '@stellar/stellar-sdk';
 import type { xdr } from '@stellar/stellar-sdk';
 
@@ -23,10 +24,8 @@ function call(inv: xdr.SorobanAuthorizedInvocation) {
 
 function walletEntries(entries: xdr.SorobanAuthorizationEntry[], wallet: string) {
   return entries.filter((e) => {
-    const c = e.credentials;
-    return (
-      c.type === 'sorobanCredentialsAddress' && Address.fromScAddress(c.address.address).toString() === wallet
-    );
+    const c = addressCredentials(e.credentials);
+    return c !== null && Address.fromScAddress(c.address).toString() === wallet;
   });
 }
 

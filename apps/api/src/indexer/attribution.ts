@@ -1,3 +1,4 @@
+import { addressCredentials } from '@fosay/sdk';
 import { Address, scValToNative } from '@stellar/stellar-sdk';
 import type { rpc, xdr } from '@stellar/stellar-sdk';
 
@@ -31,10 +32,10 @@ export function ruleIdsFromEnvelope(env: xdr.TransactionEnvelope, wallet: string
   for (const op of inner.operations) {
     if (op.body.type !== 'invokeHostFunction') continue;
     for (const entry of op.body.invokeHostFunctionOp.auth) {
-      const creds = entry.credentials;
-      if (creds.type !== 'sorobanCredentialsAddress') continue;
-      if (Address.fromScAddress(creds.address.address).toString() !== wallet) continue;
-      const payload = scValToNative(creds.address.signature) as { context_rule_ids?: unknown } | null;
+      const creds = addressCredentials(entry.credentials);
+      if (!creds) continue;
+      if (Address.fromScAddress(creds.address).toString() !== wallet) continue;
+      const payload = scValToNative(creds.signature) as { context_rule_ids?: unknown } | null;
       const ids = payload?.context_rule_ids;
       if (Array.isArray(ids)) return ids.map(Number);
     }

@@ -107,6 +107,28 @@ Open <https://fosay-labs.github.io/fosay-app/>, create a wallet, connect an agen
 `fosay-agent keygen` / `pair`, and turn on notifications. The README's testnet walkthrough
 lists what each step should show.
 
+## Keeper without a server
+
+The hosted API runs the TTL keeper hourly, but Render's free plan stops the service when no
+one calls it, and the keeper stops with it. If nothing renews them, contract entries are
+archived when their TTL runs out, and every agent payment then fails.
+
+The **Keeper** workflow (`.github/workflows/keeper.yml`) runs the same renewal daily from
+GitHub Actions, with no database and no server: `pnpm --filter @fosay/api keeper:once`. It
+renews the FOSAY contracts, the OZ verifiers and account code, and every wallet with an
+installed mandate. It finds wallets from mandate events still inside RPC retention and keeps
+the ones it has seen in the Actions cache, so a wallet stays kept after its event ages out.
+
+It needs no setup: the fee payer is a throwaway testnet key funded by Friendbot on each run.
+Two optional settings:
+
+- `KEEPER_SECRET` (repository secret): pay from a fixed account instead.
+- `FOSAY_KEEPER_WALLETS` (repository variable): extra `wallet:payRule` pairs to keep, comma
+  separated.
+
+It renews entries; it can't restore archived ones. `fosay-contract`'s Deployment check
+workflow does that for the contracts.
+
 ## What the free setup costs you
 
 | Limit | Effect | Fix |

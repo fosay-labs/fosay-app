@@ -73,6 +73,30 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
 
+  apps/demo:
+    dependencies:
+      '@fosay/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
+      '@fosay/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0
+      '@x402/core':
+        specifier: 2.35.0
+        version: 2.35.0
+      '@x402/stellar':
+        specifier: 2.35.0
+        version: 2.35.0
+      smart-account-kit:
+        specifier: 0.11.1
+        version: 0.11.1
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
   apps/docs:
     devDependencies:
       vitepress:
