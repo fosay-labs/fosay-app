@@ -3,6 +3,7 @@ import type { xdr } from '@stellar/stellar-sdk';
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from 'smart-account-kit';
 
 import type { FosayConfig } from './config';
+import { addressCredentials } from './credentials';
 import { FosayError } from './errors';
 
 /** Which wallet and rules an agent acts through. */
@@ -28,9 +29,9 @@ export function classifyAgentEntry(
   const refuse = (why: string): never => {
     throw new FosayError('REFUSED_ENTRY', `agent refuses to sign: ${why}`);
   };
-  const creds = entry.credentials;
-  if (creds.type !== 'sorobanCredentialsAddress') return refuse('not an address credential');
-  const signer = Address.fromScAddress(creds.address.address).toString();
+  const creds = addressCredentials(entry.credentials);
+  if (!creds) return refuse('not an address credential');
+  const signer = Address.fromScAddress(creds.address).toString();
   if (signer !== id.wallet) refuse(`credential is for ${signer}, not the agent's wallet`);
 
   const root = entry.rootInvocation;
