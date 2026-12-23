@@ -13,7 +13,7 @@ const persistentKey = (contract: string, key: xdr.ScVal) =>
     new xdr.LedgerKeyContractData({
       contract: new Address(contract).toScAddress(),
       key,
-      durability: xdr.ContractDataDurability.persistent(),
+      durability: xdr.ContractDataDurability.persistent,
     }),
   );
 export const instanceKey = (contract: string) =>
@@ -48,10 +48,15 @@ async function viewRaw(
 }
 
 function mapField(v: xdr.ScVal, name: string): xdr.ScVal | undefined {
-  return v
-    .map()
-    ?.find((e) => e.key().switch().name === 'scvSymbol' && e.key().sym().toString() === name)
-    ?.val();
+  if (v.type !== 'scvMap') return undefined;
+  return v.map?.find((e) => e.key.type === 'scvSymbol' && e.key.sym.toString() === name)?.val;
+}
+
+const vecOf = (v: xdr.ScVal | undefined): xdr.ScVal[] => (v?.type === 'scvVec' ? (v.vec ?? []) : []);
+
+function u32Of(v: xdr.ScVal, fn: string): number {
+  if (v.type !== 'scvU32') throw new Error(`${fn} returned ${v.type}, expected u32`);
+  return v.u32;
 }
 
 /**
@@ -78,15 +83,15 @@ export async function walletFootprintKeys(
   for (const id of rules) {
     keys.push(ozKeys.rule(wallet, id));
     const rule = await viewRaw(server, cfg, wallet, 'get_context_rule', [scv.u32(id)]);
-    for (const signer of mapField(rule, 'signers')?.vec() ?? []) {
+    for (const signer of vecOf(mapField(rule, 'signers'))) {
       const sid = await viewRaw(server, cfg, wallet, 'get_signer_id', [signer]);
-      keys.push(ozKeys.signer(wallet, sid.u32()));
-      const verifier = signer.vec()?.[1];
+      keys.push(ozKeys.signer(wallet, u32Of(sid, 'get_signer_id')));
+      const verifier = vecOf(signer)[1];
       if (verifier) contracts.add(Address.fromScVal(verifier).toString());
     }
-    for (const policy of mapField(rule, 'policies')?.vec() ?? []) {
+    for (const policy of vecOf(mapField(rule, 'policies'))) {
       const pid = await viewRaw(server, cfg, wallet, 'get_policy_id', [policy]);
-      keys.push(ozKeys.policy(wallet, pid.u32()));
+      keys.push(ozKeys.policy(wallet, u32Of(pid, 'get_policy_id')));
     }
   }
   for (const c of contracts) keys.push(instanceKey(c));
@@ -113,11 +118,12 @@ export function dedupeKeys(keys: xdr.LedgerKey[]): xdr.LedgerKey[] {
 export function codeKeysOf(entries: rpc.Api.LedgerEntryResult[]): xdr.LedgerKey[] {
   const out: xdr.LedgerKey[] = [];
   for (const e of entries) {
-    if (e.key.switch().name !== 'contractData') continue;
-    const val = e.val.contractData().val();
-    if (val.switch().name !== 'scvContractInstance') continue;
-    const exec = val.instance().executable();
-    if (exec.switch().name === 'contractExecutableWasm') out.push(codeKey(exec.wasmHash().toString('hex')));
+    if (e.key.type !== 'contractData' || e.val.type !== 'contractData') continue;
+    const val = e.val.contractData.val;
+    if (val.type !== 'scvContractInstance') continue;
+    const exec = val.instance.executable;
+    if (exec.type === 'contractExecutableWasm')
+      out.push(codeKey(Buffer.from(exec.wasmHash.value).toString('hex')));
   }
   return out;
 }

@@ -76,11 +76,12 @@ describe('classifyAgentEntry', () => {
 describe('AgentSigner', () => {
   it('signs an allowed entry offline and sets the expiration', async () => {
     const s = new AgentSigner(TESTNET, id, agent.secret());
-    expect(s.publicKey).toEqual(agent.rawPublicKey());
+    expect(Buffer.from(s.publicKey)).toEqual(Buffer.from(agent.rawPublicKey()));
     const signed = await s.sign(transfer(), 123_456);
-    const creds = signed.credentials().address();
-    expect(creds.signatureExpirationLedger()).toBe(123_456);
-    expect(creds.signature().switch().name).toBe('scvMap'); // OZ AuthPayload
+    const c = signed.credentials;
+    if (c.type !== 'sorobanCredentialsAddress') throw new Error('expected address credentials');
+    expect(c.address.signatureExpirationLedger).toBe(123_456);
+    expect(c.address.signature.type).toBe('scvMap'); // OZ AuthPayload
   });
 
   it('refuses before signing and rejects bad secrets without echoing them', async () => {

@@ -27,7 +27,7 @@ describe('mandate form', () => {
   const form: AgentForm = {
     name: 'Research Bot #1 (prod)',
     purpose: 'Paid APIs',
-    agentPublicKey: Keypair.random().rawPublicKey().toString('hex'),
+    agentPublicKey: Buffer.from(Keypair.random().rawPublicKey()).toString('hex'),
     budget: '25',
     periodLedgers: PERIODS[0].ledgers,
     maxPerTx: '2.5',

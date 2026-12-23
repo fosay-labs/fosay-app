@@ -15,7 +15,9 @@ const base = {
 describe('mandateParamsToScVal', () => {
   it('encodes a struct with sorted symbol keys that round-trips', () => {
     const v = mandateParamsToScVal(base);
-    const keys = v.map()?.map((e) => e.key().sym().toString());
+    const keys = (v.type === 'scvMap' ? (v.map ?? []) : []).map((e) =>
+      e.key.type === 'scvSymbol' ? e.key.sym.toString() : '?',
+    );
     expect(keys).toEqual(['budget', 'mandate_hash', 'max_per_tx', 'period_ledgers', 'recipients']);
     const n = scValToNative(v) as Record<string, unknown>;
     expect(n['budget']).toBe(50_000_000n);

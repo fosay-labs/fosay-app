@@ -18,7 +18,7 @@ export function expandHome(p: string): string {
 
 export function keyInfo(secret: string): AgentKeyInfo {
   const kp = Keypair.fromSecret(secret);
-  return { publicKeyHex: kp.rawPublicKey().toString('hex'), address: kp.publicKey() };
+  return { publicKeyHex: Buffer.from(kp.rawPublicKey()).toString('hex'), address: kp.publicKey() };
 }
 
 /**

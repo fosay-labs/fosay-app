@@ -11,22 +11,21 @@ export interface DecodedApproval {
 }
 
 function call(inv: xdr.SorobanAuthorizedInvocation) {
-  const fn = inv.function();
-  if (fn.switch().name !== 'sorobanAuthorizedFunctionTypeContractFn') throw new Error('not a contract call');
-  const c = fn.contractFn();
+  const fn = inv.function;
+  if (fn.type !== 'sorobanAuthorizedFunctionTypeContractFn') throw new Error('not a contract call');
+  const c = fn.contractFn;
   return {
-    contract: Address.fromScAddress(c.contractAddress()).toString(),
-    name: c.functionName().toString(),
-    args: c.args().map((a) => scValToNative(a) as unknown),
+    contract: Address.fromScAddress(c.contractAddress).toString(),
+    name: c.functionName.toString(),
+    args: c.args.map((a) => scValToNative(a) as unknown),
   };
 }
 
 function walletEntries(entries: xdr.SorobanAuthorizationEntry[], wallet: string) {
   return entries.filter((e) => {
-    const c = e.credentials();
+    const c = e.credentials;
     return (
-      c.switch().name === 'sorobanCredentialsAddress' &&
-      Address.fromScAddress(c.address().address()).toString() === wallet
+      c.type === 'sorobanCredentialsAddress' && Address.fromScAddress(c.address.address).toString() === wallet
     );
   });
 }
@@ -45,19 +44,19 @@ export function decodeApprovalAuth(
   if (mine.length !== 1) throw new Error(`expected 1 authorization for the wallet, found ${mine.length}`);
   const [entry] = mine;
   if (!entry) throw new Error('missing authorization');
-  const root = entry.rootInvocation();
+  const root = entry.rootInvocation;
   const r = call(root);
   if (r.contract !== expected.approvalsId || r.name !== 'execute')
     throw new Error(`authorization is for ${r.name} on ${r.contract}`);
   if (BigInt(r.args[0] as bigint) !== expected.intentId)
     throw new Error(`authorization is for request #${String(r.args[0])}`);
-  const subs = root.subInvocations();
+  const subs = root.subInvocations;
   if (subs.length !== 1 || !subs[0])
     throw new Error(`expected exactly one nested payment, found ${subs.length}`);
   const t = call(subs[0]);
   if (t.name !== 'transfer' || t.args.length !== 3)
     throw new Error(`nested call is ${t.name}, not a transfer`);
-  if (subs[0].subInvocations().length > 0) throw new Error('nested payment has further calls');
+  if (subs[0].subInvocations.length > 0) throw new Error('nested payment has further calls');
   const from = String(t.args[0]);
   if (from !== expected.wallet) throw new Error('payment is not from this wallet');
   return {
@@ -77,7 +76,7 @@ export function decodeCancelAuth(
   const mine = walletEntries(entries, expected.wallet);
   if (mine.length !== 1 || !mine[0])
     throw new Error(`expected 1 authorization for the wallet, found ${mine.length}`);
-  const r = call(mine[0].rootInvocation());
+  const r = call(mine[0].rootInvocation);
   if (
     r.contract !== expected.approvalsId ||
     r.name !== 'cancel' ||
@@ -85,7 +84,7 @@ export function decodeCancelAuth(
   ) {
     throw new Error(`authorization is for ${r.name}(${String(r.args[0])})`);
   }
-  if (mine[0].rootInvocation().subInvocations().length > 0)
+  if (mine[0].rootInvocation.subInvocations.length > 0)
     throw new Error('reject must not include other calls');
 }
 

@@ -53,18 +53,20 @@ export async function simulate(
 }
 
 export function hostFunction(tx: Transaction): xdr.HostFunction {
-  const op = tx.toEnvelope().v1().tx().operations()[0];
+  const env = tx.toEnvelope();
+  if (env.type !== 'envelopeTypeTx') throw new FosayError('INVALID_INPUT', 'not a v1 transaction envelope');
+  const op = env.v1.tx.operations[0];
   if (!op) throw new FosayError('INVALID_INPUT', 'transaction has no operation');
-  return op.body().invokeHostFunctionOp().hostFunction();
+  if (op.body.type !== 'invokeHostFunction')
+    throw new FosayError('INVALID_INPUT', 'operation is not invokeHostFunction');
+  return op.body.invokeHostFunctionOp.hostFunction;
 }
 
 /** Address-credential auth entries the simulation says must be signed. */
 export function addressAuthEntries(
   sim: rpc.Api.SimulateTransactionSuccessResponse,
 ): xdr.SorobanAuthorizationEntry[] {
-  return (sim.result?.auth ?? []).filter(
-    (e) => e.credentials().switch().name === 'sorobanCredentialsAddress',
-  );
+  return (sim.result?.auth ?? []).filter((e) => e.credentials.type === 'sorobanCredentialsAddress');
 }
 
 /** Rebuilds `tx` with signed auth entries, re-simulates (enforcing) and assembles it. */

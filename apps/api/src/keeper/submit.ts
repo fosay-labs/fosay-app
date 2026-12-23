@@ -27,5 +27,5 @@ export async function submitAsKeeper(
   if (sent.status === 'ERROR') throw new Error(`keeper send failed: ${sent.status}`);
   const res = await server.pollTransaction(sent.hash, { attempts: 30 });
   if (res.status !== 'SUCCESS') throw new Error(`keeper tx ${sent.hash} ${res.status}`);
-  return { hash: sent.hash, fee: Number(res.resultXdr.feeCharged().toString()) };
+  return { hash: sent.hash, fee: Number(res.resultXdr.feeCharged) };
 }

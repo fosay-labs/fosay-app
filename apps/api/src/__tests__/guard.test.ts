@@ -60,7 +60,7 @@ const addrAuth = (who: string) =>
 const sourceAuth = () =>
   new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-    rootInvocation: addrAuth(wallet).rootInvocation(),
+    rootInvocation: addrAuth(wallet).rootInvocation,
   });
 
 describe('relayer guard', () => {

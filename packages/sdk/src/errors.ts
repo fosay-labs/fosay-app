@@ -74,16 +74,15 @@ export function redactSecrets(s: string): string {
 
 /** Contract error codes found in an `ScVal` tree (scvError with sceContract). */
 function codesInScVal(v: xdr.ScVal, out: Set<number>): void {
-  const kind = v.switch().name;
-  if (kind === 'scvError') {
-    const err = v.error();
-    if (err.switch().name === 'sceContract') out.add(err.contractCode());
-  } else if (kind === 'scvVec') {
-    for (const item of v.vec() ?? []) codesInScVal(item, out);
-  } else if (kind === 'scvMap') {
-    for (const e of v.map() ?? []) {
-      codesInScVal(e.key(), out);
-      codesInScVal(e.val(), out);
+  if (v.type === 'scvError') {
+    const err = v.error;
+    if (err.type === 'sceContract') out.add(err.contractCode);
+  } else if (v.type === 'scvVec') {
+    for (const item of v.vec ?? []) codesInScVal(item, out);
+  } else if (v.type === 'scvMap') {
+    for (const e of v.map ?? []) {
+      codesInScVal(e.key, out);
+      codesInScVal(e.val, out);
     }
   }
 }
@@ -96,9 +95,10 @@ export function contractErrorCodes(
   const out = new Set<number>();
   for (const d of events ?? []) {
     try {
-      const body = d.event().body().v0();
-      for (const t of body.topics()) codesInScVal(t, out);
-      codesInScVal(body.data(), out);
+      const body = d.event.body;
+      if (body.type !== 'v0') continue;
+      for (const t of body.v0.topics) codesInScVal(t, out);
+      codesInScVal(body.v0.data, out);
     } catch {
       // not a v0 body: ignore
     }

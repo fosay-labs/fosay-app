@@ -14,7 +14,7 @@ const pairing = {
   wallet: StrKey.encodeContract(Buffer.alloc(32, 4)),
   payRule: 1,
   askRule: 2,
-  agentPublicKey: kp.rawPublicKey().toString('hex'),
+  agentPublicKey: Buffer.from(kp.rawPublicKey()).toString('hex'),
 };
 
 describe('pairing', () => {
