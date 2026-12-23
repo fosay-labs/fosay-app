@@ -28,19 +28,19 @@ export function classifyAgentEntry(
   const refuse = (why: string): never => {
     throw new FosayError('REFUSED_ENTRY', `agent refuses to sign: ${why}`);
   };
-  const creds = entry.credentials();
-  if (creds.switch().name !== 'sorobanCredentialsAddress') refuse('not an address credential');
-  const signer = Address.fromScAddress(creds.address().address()).toString();
+  const creds = entry.credentials;
+  if (creds.type !== 'sorobanCredentialsAddress') return refuse('not an address credential');
+  const signer = Address.fromScAddress(creds.address.address).toString();
   if (signer !== id.wallet) refuse(`credential is for ${signer}, not the agent's wallet`);
 
-  const root = entry.rootInvocation();
-  if (root.subInvocations().length > 0) refuse('entry has sub-invocations');
-  const fn = root.function();
-  if (fn.switch().name !== 'sorobanAuthorizedFunctionTypeContractFn') refuse('not a contract call');
-  const call = fn.contractFn();
-  const contract = Address.fromScAddress(call.contractAddress()).toString();
-  const name = call.functionName().toString();
-  const args = call.args();
+  const root = entry.rootInvocation;
+  if (root.subInvocations.length > 0) refuse('entry has sub-invocations');
+  const fn = root.function;
+  if (fn.type !== 'sorobanAuthorizedFunctionTypeContractFn') return refuse('not a contract call');
+  const call = fn.contractFn;
+  const contract = Address.fromScAddress(call.contractAddress).toString();
+  const name = call.functionName.toString();
+  const args = call.args;
   const firstArg = args[0] ? String(scValToNative(args[0])) : undefined;
 
   if (contract === cfg.usdcId && name === 'transfer' && args.length === 3 && firstArg === id.wallet) {

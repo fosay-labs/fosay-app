@@ -43,8 +43,10 @@ export function contractWasmHashReader(server: rpc.Server): (id: string) => Prom
     let hash: string | null;
     try {
       const entry = await server.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
-      const exec = entry.val.contractData().val().instance().executable();
-      hash = exec.switch().name === 'contractExecutableWasm' ? exec.wasmHash().toString('hex') : null;
+      const data = entry.val.type === 'contractData' ? entry.val.contractData.val : null;
+      const exec = data?.type === 'scvContractInstance' ? data.instance.executable : null;
+      hash =
+        exec?.type === 'contractExecutableWasm' ? Buffer.from(exec.wasmHash.value).toString('hex') : null;
     } catch {
       hash = null;
     }

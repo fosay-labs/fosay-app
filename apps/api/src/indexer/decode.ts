@@ -66,7 +66,7 @@ const native = (v: xdr.ScVal | undefined): unknown => (v === undefined ? undefin
 
 function topicName(e: RawEvent): string | undefined {
   const t = e.topic[0];
-  return t && t.switch().name === 'scvSymbol' ? t.sym().toString() : undefined;
+  return t && t.type === 'scvSymbol' ? t.sym.toString() : undefined;
 }
 
 function dataMap(e: RawEvent): Record<string, unknown> {

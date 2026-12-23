@@ -21,21 +21,20 @@ export async function walletRuleIds(
 }
 
 export function ruleIdsFromEnvelope(env: xdr.TransactionEnvelope, wallet: string): number[] | null {
-  const kind = env.switch().name;
   const inner =
-    kind === 'envelopeTypeTxFeeBump'
-      ? env.feeBump().tx().innerTx().v1().tx()
-      : kind === 'envelopeTypeTx'
-        ? env.v1().tx()
+    env.type === 'envelopeTypeTxFeeBump'
+      ? env.feeBump.tx.innerTx.v1.tx
+      : env.type === 'envelopeTypeTx'
+        ? env.v1.tx
         : null;
   if (!inner) return null;
-  for (const op of inner.operations()) {
-    if (op.body().switch().name !== 'invokeHostFunction') continue;
-    for (const entry of op.body().invokeHostFunctionOp().auth()) {
-      const creds = entry.credentials();
-      if (creds.switch().name !== 'sorobanCredentialsAddress') continue;
-      if (Address.fromScAddress(creds.address().address()).toString() !== wallet) continue;
-      const payload = scValToNative(creds.address().signature()) as { context_rule_ids?: unknown } | null;
+  for (const op of inner.operations) {
+    if (op.body.type !== 'invokeHostFunction') continue;
+    for (const entry of op.body.invokeHostFunctionOp.auth) {
+      const creds = entry.credentials;
+      if (creds.type !== 'sorobanCredentialsAddress') continue;
+      if (Address.fromScAddress(creds.address.address).toString() !== wallet) continue;
+      const payload = scValToNative(creds.address.signature) as { context_rule_ids?: unknown } | null;
       const ids = payload?.context_rule_ids;
       if (Array.isArray(ids)) return ids.map(Number);
     }

@@ -46,21 +46,18 @@ export async function checkRelayRequest(
 ): Promise<GuardResult> {
   if (auth.length > MAX_AUTH_ENTRIES) return deny('too many auth entries');
   for (const a of auth) {
-    const creds = a.credentials();
-    if (creds.switch().name !== 'sorobanCredentialsAddress')
-      return deny('source-account credentials are not accepted');
-    const who = Address.fromScAddress(creds.address().address()).toString();
+    const creds = a.credentials;
+    if (creds.type !== 'sorobanCredentialsAddress') return deny('source-account credentials are not accepted');
+    const who = Address.fromScAddress(creds.address.address).toString();
     if (who === deps.relayerAddress) return deny('auth for the relayer account is not accepted');
   }
 
   const isWallet = async (id: string) => (await deps.wasmHashOf(id)) === deps.cfg.accountWasmHash;
-  const kind = func.switch().name;
-
-  if (kind === 'hostFunctionTypeInvokeContract') {
-    const call = func.invokeContract();
-    const contract = Address.fromScAddress(call.contractAddress()).toString();
-    const fn = call.functionName().toString();
-    const firstArg = call.args()[0];
+  if (func.type === 'hostFunctionTypeInvokeContract') {
+    const call = func.invokeContract;
+    const contract = Address.fromScAddress(call.contractAddress).toString();
+    const fn = call.functionName.toString();
+    const firstArg = call.args[0];
     const first = firstArg ? scValToNative(firstArg) : undefined;
 
     if (contract === deps.cfg.approvalsId) {
@@ -88,16 +85,14 @@ export async function checkRelayRequest(
     return deny(`contract ${contract} is not relayed`);
   }
 
-  if (kind === 'hostFunctionTypeCreateContractV2' || kind === 'hostFunctionTypeCreateContract') {
-    const args =
-      kind === 'hostFunctionTypeCreateContractV2' ? func.createContractV2() : func.createContract();
-    const exec = args.executable();
-    if (exec.switch().name !== 'contractExecutableWasm')
-      return deny('only wasm contract deployments are relayed');
-    if (exec.wasmHash().toString('hex') !== deps.cfg.accountWasmHash)
+  if (func.type === 'hostFunctionTypeCreateContractV2' || func.type === 'hostFunctionTypeCreateContract') {
+    const args = func.type === 'hostFunctionTypeCreateContractV2' ? func.createContractV2 : func.createContract;
+    const exec = args.executable;
+    if (exec.type !== 'contractExecutableWasm') return deny('only wasm contract deployments are relayed');
+    if (Buffer.from(exec.wasmHash.value).toString('hex') !== deps.cfg.accountWasmHash)
       return deny('only canonical OZ wallet deployments are relayed');
     return { ok: true, wallet: null, label: 'wallet.deploy' };
   }
 
-  return deny(`${kind} is not relayed`);
+  return deny(`${func.type} is not relayed`);
 }

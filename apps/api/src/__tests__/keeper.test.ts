@@ -75,10 +75,14 @@ describe('keeper decisions', () => {
     });
     const data = xdr.LedgerEntryData.contractData(
       new xdr.ContractDataEntry({
-        ext: new xdr.ExtensionPoint(0),
-        contract: instanceKey(wallet).contractData().contract(),
+        ext: xdr.ExtensionPoint.v0(),
+        contract: (() => {
+          const k = instanceKey(wallet);
+          if (k.type !== 'contractData') throw new Error('expected a contract data key');
+          return k.contractData.contract;
+        })(),
         key: xdr.ScVal.scvLedgerKeyContractInstance(),
-        durability: xdr.ContractDataDurability.persistent(),
+        durability: xdr.ContractDataDurability.persistent,
         val: xdr.ScVal.scvContractInstance(inst),
       }),
     );
@@ -90,10 +94,11 @@ describe('keeper decisions', () => {
   it('builds one read-only ExtendFootprintTTL to 31 days', () => {
     const keys = [ozKeys.rule(wallet, 0), mandateKey(TESTNET.mandatePolicyId, wallet, 1)];
     const { op, sorobanData } = extendOp(keys);
-    expect(op.body().switch().name).toBe('extendFootprintTtl');
-    expect(op.body().extendFootprintTtlOp().extendTo()).toBe(EXTEND_TO_LEDGERS);
-    expect(sorobanData.resources().footprint().readOnly()).toHaveLength(2);
-    expect(sorobanData.resources().footprint().readWrite()).toHaveLength(0);
+    const body = op.body;
+    if (body.type !== 'extendFootprintTtl') throw new Error(`expected extendFootprintTtl, got ${body.type}`);
+    expect(body.extendFootprintTtlOp.extendTo).toBe(EXTEND_TO_LEDGERS);
+    expect(sorobanData.resources.footprint.readOnly).toHaveLength(2);
+    expect(sorobanData.resources.footprint.readWrite).toHaveLength(0);
   });
 });
 

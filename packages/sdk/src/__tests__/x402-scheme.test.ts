@@ -112,20 +112,28 @@ describe('FosayExactStellarScheme', () => {
       TESTNET.networkPassphrase,
     );
     expect(tx.operations).toHaveLength(1);
-    const op = tx.toEnvelope().v1().tx().operations()[0]!.body().invokeHostFunctionOp();
-    const fn = op.hostFunction().invokeContract();
-    expect(Address.fromScAddress(fn.contractAddress()).toString()).toBe(TESTNET.usdcId);
-    expect(fn.functionName().toString()).toBe('transfer');
-    expect(scValToNative(fn.args()[0]!)).toBe(wallet);
+    const env = tx.toEnvelope();
+    if (env.type !== 'envelopeTypeTx') throw new Error('expected a v1 envelope');
+    const body = env.v1.tx.operations[0]!.body;
+    if (body.type !== 'invokeHostFunction') throw new Error('expected invokeHostFunction');
+    const op = body.invokeHostFunctionOp;
+    const hf = op.hostFunction;
+    if (hf.type !== 'hostFunctionTypeInvokeContract') throw new Error('expected invokeContract');
+    const fn = hf.invokeContract;
+    expect(Address.fromScAddress(fn.contractAddress).toString()).toBe(TESTNET.usdcId);
+    expect(fn.functionName.toString()).toBe('transfer');
+    expect(scValToNative(fn.args[0]!)).toBe(wallet);
 
-    const auth = op.auth();
+    const auth = op.auth;
     expect(auth).toHaveLength(1);
     const entry = auth[0]!;
-    expect(entry.rootInvocation().subInvocations()).toHaveLength(0);
-    const creds = entry.credentials().address();
-    expect(Address.fromScAddress(creds.address()).toString()).toBe(wallet);
-    expect(creds.signatureExpirationLedger()).toBe(LATEST + Math.ceil(120 / 5));
-    const payload = scValToNative(creds.signature()) as { context_rule_ids: number[]; signers: unknown };
+    expect(entry.rootInvocation.subInvocations).toHaveLength(0);
+    const c = entry.credentials;
+    if (c.type !== 'sorobanCredentialsAddress') throw new Error('expected address credentials');
+    const creds = c.address;
+    expect(Address.fromScAddress(creds.address).toString()).toBe(wallet);
+    expect(creds.signatureExpirationLedger).toBe(LATEST + Math.ceil(120 / 5));
+    const payload = scValToNative(creds.signature) as { context_rule_ids: number[]; signers: unknown };
     expect(payload.context_rule_ids).toEqual([1]);
   });
 
