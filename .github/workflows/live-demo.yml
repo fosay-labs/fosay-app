@@ -1,0 +1,48 @@
+name: Live demo
+
+# Runs the whole FOSAY flow on Stellar testnet every day, with nothing to set up: a fresh
+# passkey-style wallet, an agent with a 2 FUSD cap and a 5 FUSD daily budget, and a paid
+# x402 API. The agent pays twice on its own, asks for approval for a 3 FUSD purchase, and
+# the owner approves it. Each run's summary links every transaction on Stellar Expert;
+# live-demo.json is kept as an artifact. All keys are throwaway, funded by Friendbot.
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/demo/**
+      - packages/sdk/src/**
+      - packages/agent/src/**
+      - .github/workflows/live-demo.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    name: live testnet demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @fosay/demo...
+      - name: Run the demo on testnet
+        env:
+          LIVE_DEMO_OUT: ${{ github.workspace }}/live-demo.json
+        run: pnpm --filter @fosay/demo live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-demo
+          path: live-demo.json

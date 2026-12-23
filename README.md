@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/fosay-labs/fosay-app/actions/workflows/ci.yml/badge.svg)](https://github.com/fosay-labs/fosay-app/actions/workflows/ci.yml)
 [![Pages](https://github.com/fosay-labs/fosay-app/actions/workflows/pages.yml/badge.svg)](https://github.com/fosay-labs/fosay-app/actions/workflows/pages.yml)
+[![Live demo](https://github.com/fosay-labs/fosay-app/actions/workflows/live-demo.yml/badge.svg)](https://github.com/fosay-labs/fosay-app/actions/workflows/live-demo.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-7d00ff)](https://stellar.expert/explorer/testnet/contract/CAZDF7XQSKLZK5JG4FPCG6ZSGK3C4ZGNBKHU3VYDPQSZWLX2HPRXJCIU)
 [![x402](https://img.shields.io/badge/payments-x402-black)](https://www.x402.org/)
@@ -30,6 +31,21 @@ A 3-minute recording of a real testnet run: passkey wallet, connect agent, the a
 <a href="media/fosay-demo.mp4"><img src="media/fosay-demo-poster.png" width="260" alt="FOSAY demo: the review screen decoding what the passkey will sign"></a>
 
 [Watch `media/fosay-demo.mp4`](media/fosay-demo.mp4) (3 min, 1.1 MB)
+
+## Live on testnet, every day
+
+The [Live demo](https://github.com/fosay-labs/fosay-app/actions/workflows/live-demo.yml)
+workflow runs the whole flow on Stellar testnet each morning, with fresh keys and nothing to
+set up. The newest run's summary links every transaction on Stellar Expert:
+
+1. A FOSAY wallet is created, and the owner connects an agent with a 2 FUSD cap and a 5 FUSD
+   daily budget.
+2. A paid x402 API sells a 1 FUSD report. The agent buys it twice on its own; the payments
+   are verified and settled by the official `@x402/stellar` facilitator code.
+3. The agent wants the 3 FUSD deep report. That's over its cap, so it opens an approval request.
+4. The owner approves it, and the request pays the API.
+
+Run it yourself: `pnpm --filter @fosay/demo live` (Node 22; it only needs internet access).
 
 ## How it fits together
 

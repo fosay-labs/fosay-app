@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `apps/demo` and the daily Live demo workflow: a paid x402 API on testnet that a FOSAY agent pays
+  within its mandate, asks to exceed, and is approved for, with every transaction linked.
+
 ## [0.1.0-testnet] - 2026-11-09
 
 First testnet release, against `fosay-contract` v0.1.0-testnet.
