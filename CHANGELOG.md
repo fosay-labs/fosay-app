@@ -5,6 +5,18 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `@fosay/tools`: the five FOSAY wallet tools for the Vercel AI SDK (`@fosay/tools/ai-sdk`),
+  the OpenAI Agents SDK (`@fosay/tools/openai-agents`, strict schemas) and LangChain.js
+  (`@fosay/tools/langchain`), from one shared definition. Each adapter is tested by running the
+  framework's own tool loop.
+
+### Changed
+
+- `@fosay/mcp` now registers its tools from the shared `@fosay/tools` definitions. Tool names,
+  inputs and outputs are unchanged.
+
 ## [0.1.0-testnet] - 2026-11-09
 
 First testnet release, against `fosay-contract` v0.1.0-testnet.

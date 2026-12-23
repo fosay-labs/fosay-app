@@ -1,0 +1,45 @@
+{
+  "name": "@fosay/tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FOSAY wallet tools for agent frameworks: Vercel AI SDK, OpenAI Agents SDK, LangChain.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ai-sdk": "./src/ai-sdk.ts",
+    "./openai-agents": "./src/openai-agents.ts",
+    "./langchain": "./src/langchain.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fosay/agent": "workspace:*",
+    "@fosay/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@langchain/core": ">=1.0.0",
+    "@openai/agents": ">=0.25.0",
+    "ai": ">=7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@langchain/core": {
+      "optional": true
+    },
+    "@openai/agents": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@langchain/core": "1.5.7",
+    "@openai/agents": "0.25.0",
+    "ai": "7.1.18"
+  }
+}
