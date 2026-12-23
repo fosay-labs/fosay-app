@@ -15,6 +15,11 @@ versions follow [SemVer](https://semver.org/).
   the OpenAI Agents SDK (`@fosay/tools/openai-agents`, strict schemas) and LangChain.js
   (`@fosay/tools/langchain`), from one shared definition. Each adapter is tested by running the
   framework's own tool loop.
+- Budgets in more than one asset: the agent can carry extra `:pay` rules, one per token
+  (`assets` in the identity and pairing code, or `FOSAY_ASSET_RULES`). `fosayFetch` pays in
+  the asset the API asks for from that asset's budget, approval requests keep the asset,
+  `status()` lists every asset, and the signing allowlist only signs a token's transfer under
+  its own rule. Contracts unchanged (they already allowed this).
 
 ### Changed
 

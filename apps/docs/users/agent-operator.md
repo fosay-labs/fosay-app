@@ -106,6 +106,7 @@ The agent then has five tools: `fosay_wallet_status`, `fosay_fetch_paid`,
 | `FOSAY_AGENT_SECRET` | none | Key as an environment variable instead of a file (for containers) |
 | `FOSAY_WALLET_FILE` | `~/.fosay/wallet.json` | Where `pair` saves the pairing |
 | `FOSAY_WALLET`, `FOSAY_PAY_RULE_ID`, `FOSAY_ASK_RULE_ID` | none | Set the pairing directly instead of a file |
+| `FOSAY_ASSET_RULES` | none | Budgets in other assets: `<token C…>:<rule id>`, comma-separated, e.g. `CEURC…:3`. Overrides the pairing's `assets` |
 | `STELLAR_NETWORK`, `STELLAR_RPC_URL`, contract IDs | FOSAY testnet deployment | Only needed for your own deployment |
 
 ## Keep the key safe

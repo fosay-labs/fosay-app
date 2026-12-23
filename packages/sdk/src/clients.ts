@@ -41,6 +41,8 @@ export interface ProposeArgs {
   mandateHash: Uint8Array;
   memo: string;
   ttlLedgers: number;
+  /** Token to pay in; defaults to the configured USDC. */
+  token?: string;
 }
 
 const hex = (b: unknown): string => Buffer.from(b as Uint8Array).toString('hex');
@@ -143,7 +145,7 @@ export class FosayClient {
       fn: 'propose',
       args: [
         scv.address(a.wallet),
-        scv.address(this.cfg.usdcId),
+        scv.address(a.token ?? this.cfg.usdcId),
         scv.address(a.to),
         scv.i128(a.amount),
         scv.bytes(a.mandateHash),

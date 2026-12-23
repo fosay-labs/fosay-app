@@ -153,7 +153,7 @@ The agent key stays in `~/.fosay/agent.key` on the agent's machine; tools never 
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-135 tests: sdk 26, agent 10, mcp 5, tools 12, demo 5, api 66 (on PGlite, with real testnet events and
+146 tests: sdk 32, agent 15, mcp 5, tools 12, demo 5, api 66 (on PGlite, with real testnet events and
 transaction envelopes as fixtures), web 11. CI runs all of them on every push and pull request.
 
 **Testnet walkthrough (2026-11-09),** real Chromium with a virtual passkey, run twice: once

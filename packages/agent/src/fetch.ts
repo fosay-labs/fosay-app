@@ -11,6 +11,8 @@ export type FosayFetchResult =
       kind: 'approval_requested';
       intentId: bigint;
       hash: string;
+      /** Token contract the request is in. */
+      asset: string;
       amount: bigint;
       payTo: string;
       reason: PaymentPreflight['reason'];
@@ -65,11 +67,20 @@ export async function fosayFetch(
     const method = (init.method ?? 'GET').toUpperCase();
     const memo = opts.memo ?? `x402 ${method} ${String(input)}`;
     const { intentId, hash } = await agent.propose({
+      token: d.asset,
       to: d.payTo,
       amount: d.amount,
       memo,
       ...(opts.ttlLedgers === undefined ? {} : { ttlLedgers: opts.ttlLedgers }),
     });
-    return { kind: 'approval_requested', intentId, hash, amount: d.amount, payTo: d.payTo, reason: d.reason };
+    return {
+      kind: 'approval_requested',
+      intentId,
+      hash,
+      asset: d.asset,
+      amount: d.amount,
+      payTo: d.payTo,
+      reason: d.reason,
+    };
   }
 }

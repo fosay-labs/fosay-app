@@ -53,6 +53,11 @@ export function money(units: bigint): { usdc: string; baseUnits: string } {
   return { usdc: fromBaseUnits(units), baseUnits: units.toString() };
 }
 
+/** An amount in any 7-decimal Stellar asset. */
+export function units(baseUnits: bigint): { amount: string; baseUnits: string } {
+  return { amount: fromBaseUnits(baseUnits), baseUnits: baseUnits.toString() };
+}
+
 export function statusView(s: AgentStatus) {
   return {
     wallet: s.wallet,
@@ -63,6 +68,16 @@ export function statusView(s: AgentStatus) {
     periodLedgers: s.periodLedgers,
     paused: s.paused,
     pendingRequests: s.pendingRequests,
+    // Every asset with a budget, USDC first. Stellar assets use 7 decimals.
+    assets: (s.assets ?? []).map((a) => ({
+      token: a.token,
+      balance: units(a.balance),
+      budget: units(a.budget),
+      remainingBudget: units(a.remaining),
+      maxPerPayment: units(a.maxPerTx),
+      periodLedgers: a.periodLedgers,
+      paused: a.paused,
+    })),
   };
 }
 
@@ -152,6 +167,7 @@ export function fosayTools(agent: AgentLike, deps: FosayToolDeps = {}): FosayToo
             outcome: 'approval_requested',
             reason: r.reason,
             requestId: r.intentId.toString(),
+            asset: r.asset,
             amount: money(r.amount),
             payTo: r.payTo,
             note: 'Not paid. The wallet owner was asked to approve this payment.',

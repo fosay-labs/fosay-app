@@ -111,6 +111,7 @@ describe('FOSAY MCP tools', () => {
       kind: 'approval_requested' as const,
       intentId: 7n,
       hash: 'cafe',
+      asset: 'CUSDC',
       amount: 25_000_000n,
       payTo,
       reason: 'over_per_tx_cap' as const,

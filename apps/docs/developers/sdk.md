@@ -133,5 +133,20 @@ toHex(mandateHash(doc)); // sha256 over canonical JSON (sorted keys), stored on-
 ## Pairing codes
 
 `encodePairing` / `decodePairing` convert
-`{ v: 1, network, wallet, payRule, askRule, agentPublicKey }` to and from the string the web
-app shows.
+`{ v: 1, network, wallet, payRule, askRule, agentPublicKey, assets? }` to and from the string
+the web app shows.
+
+## Budgets in more than one asset
+
+The contracts give each asset its own `:pay` rule and mandate (fosay-contract SPEC §2), so an
+agent can hold, say, a USDC budget and a separate EURC budget on one wallet. List the extra
+rules in the identity as `assets: [{ token, payRule }]`, in the pairing code, or with
+`FOSAY_ASSET_RULES`:
+
+- `fosayFetch` pays in whatever asset the paid API asks for, from that asset's rule and
+  budget. An asset with no rule is refused (`INVALID_INPUT`), and a payment over that asset's
+  limits becomes an approval request in the same asset.
+- `agent.status().assets` lists each asset's balance, budget, remaining budget and cap,
+  USDC first.
+- `agent.propose({ token, … })` asks the owner for a payment in that asset.
+- The signing allowlist accepts a `transfer` only under the rule for its own token.

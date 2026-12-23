@@ -9,5 +9,6 @@ export {
   statusView,
   toJson,
   toolError,
+  units,
 } from './core';
 export type { AgentLike, FetchPaid, FosayTool, FosayToolDeps, FosayToolError } from './core';
