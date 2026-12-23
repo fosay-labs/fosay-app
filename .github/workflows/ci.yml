@@ -25,3 +25,22 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # The main-branch ruleset requires a check named `docs`; this is it. It builds the
+  # documentation site the way the Pages workflow does, so broken links or VitePress
+  # errors fail the pull request instead of the deploy.
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build docs
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/docs/
+        run: pnpm --filter @fosay/docs build
