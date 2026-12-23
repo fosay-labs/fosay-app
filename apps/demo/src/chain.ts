@@ -75,12 +75,35 @@ export async function send(
   if (sent.status === 'ERROR')
     throw new Error(`send failed: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
   const res = await server.pollTransaction(sent.hash, { attempts: 40 });
-  if (res.status !== 'SUCCESS') throw new Error(`tx ${sent.hash} ${res.status}`);
+  if (res.status !== 'SUCCESS') throw new Error(`tx ${sent.hash} ${res.status}: ${failureDetail(res)}`);
   return {
     hash: sent.hash,
     fee: Number(res.resultXdr.feeCharged),
     returnValue: soroban && res.returnValue ? scValToNative(res.returnValue) : undefined,
   };
+}
+
+/** Contract errors and the last diagnostic messages of a failed transaction, for the log. */
+export function failureDetail(res: rpc.Api.GetTransactionResponse): string {
+  const events = 'diagnosticEventsXdr' in res ? (res.diagnosticEventsXdr ?? []) : [];
+  const text = events
+    .map((e) => {
+      const body = e.event.body;
+      if (body.type !== 'v0') return '';
+      const parts = [...body.v0.topics, body.v0.data].map((v) => {
+        try {
+          return JSON.stringify(scValToNative(v), (_k, x: unknown) =>
+            typeof x === 'bigint' ? String(x) : x,
+          );
+        } catch {
+          return v.type;
+        }
+      });
+      return parts.join(' ');
+    })
+    .filter((t) => /error|fail|panic|budget|exceed/i.test(t))
+    .slice(-6);
+  return text.length ? text.join(' | ') : 'no diagnostic events';
 }
 
 /** Signs a wallet's auth entry as the owner, under the given context rule ids. */
