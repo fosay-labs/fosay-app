@@ -187,7 +187,11 @@ export async function extendFootprintOf(
   extendToLedgers: number,
 ): Promise<SentTx> {
   const fp = simulated.transactionData.build().resources.footprint;
-  const keys = [...fp.readOnly, ...fp.readWrite];
+  // Only contract data and code carry a TTL; accounts and trustlines never expire.
+  const keys = [...fp.readOnly, ...fp.readWrite].filter((k) => {
+    const t: string = k.type;
+    return t === 'contractData' || t === 'contractCode';
+  });
   const tx = new TransactionBuilder(await server.getAccount(source.publicKey()), {
     fee: '1000',
     networkPassphrase: cfg.networkPassphrase,
