@@ -5,7 +5,8 @@ import type { FosayConfig } from './config';
 import { FosayError } from './errors';
 import * as ApprovalsBindings from './generated/approvals';
 import * as MandatePolicyBindings from './generated/mandate-policy';
-import { scv } from './scval';
+import { recipientLimitsToScVal, scv } from './scval';
+import type { RecipientLimit } from './scval';
 import type { InvokeSpec } from './simulate';
 import { readContract, rpcServer } from './simulate';
 
@@ -19,6 +20,8 @@ export interface Mandate {
   recipients: string[];
   mandateHash: string;
   paused: boolean;
+  /** Recipients with their own budget. Absent on mandate-policy builds before 0.2. */
+  recipientLimits?: RecipientLimit[];
 }
 
 export interface Intent {
@@ -82,6 +85,39 @@ export class FosayClient {
       recipients: (m['recipients'] as string[]).map(String),
       mandateHash: hex(m['mandate_hash']),
       paused: Boolean(m['paused']),
+      ...(Array.isArray(m['recipient_limits'])
+        ? {
+            recipientLimits: (m['recipient_limits'] as Record<string, unknown>[]).map((l) => ({
+              to: String(l['to']),
+              budget: BigInt(l['budget'] as bigint),
+            })),
+          }
+        : {}),
+    };
+  }
+
+  /** What the agent can still pay `to`: the remaining budget, capped by `to`'s own limit. */
+  async remainingFor(wallet: string, payRule: number, to: string): Promise<bigint> {
+    return BigInt(
+      await this.read<bigint>({
+        contract: this.cfg.mandatePolicyId,
+        fn: 'remaining_for',
+        args: [scv.address(wallet), scv.u32(payRule), scv.address(to)],
+      }),
+    );
+  }
+
+  /** Owner call: replaces the recipient limits and stores the new mandate hash. */
+  setRecipientLimitsInvoke(
+    wallet: string,
+    payRule: number,
+    limits: readonly RecipientLimit[],
+    mandateHash: Uint8Array,
+  ): InvokeSpec {
+    return {
+      contract: this.cfg.mandatePolicyId,
+      fn: 'set_recipient_limits',
+      args: [scv.address(wallet), scv.u32(payRule), recipientLimitsToScVal(limits), scv.bytes(mandateHash)],
     };
   }
 

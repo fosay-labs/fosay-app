@@ -227,6 +227,44 @@ async function main() {
     const intent = await agent.client.getIntent(ask3.intentId);
     if (intent.status !== 'Executed' || after - before !== 3n * UNIT) throw new Error('approval did not pay');
     step('owner approved; the 3 FUSD request was paid', { status: intent.status, tx: exec.hash });
+
+    // 7. owner gives the merchant its own budget inside the mandate: 1 FUSD a day
+    const merchant = keys.merchant.publicKey();
+    const limitDoc = { ...doc, purpose: 'FOSAY daily live demo, merchant capped at 1 FUSD a day' };
+    const limitSpec = agent.client.setRecipientLimitsInvoke(
+      wallet,
+      identity.payRule,
+      [{ to: merchant, budget: UNIT }],
+      mandateHash(limitDoc),
+    );
+    const limited = await send(
+      server,
+      cfg,
+      keys.funder,
+      Operation.invokeContractFunction({
+        contract: limitSpec.contract,
+        function: limitSpec.fn,
+        args: limitSpec.args,
+      }),
+      ownerSigner(cfg, keys.owner, [0]),
+    );
+    const forMerchant = await agent.client.remainingFor(wallet, identity.payRule, merchant);
+    if (forMerchant !== UNIT) throw new Error(`merchant budget is ${forMerchant}, expected 1 FUSD`);
+    step('owner capped this merchant at 1 FUSD a day, inside the 5 FUSD budget', { tx: limited.hash });
+
+    const within = await fosayFetch(agent, `${api.url}/report`);
+    if (within.kind !== 'response' || !within.paid) throw new Error('payment within the merchant cap was not paid');
+    step("agent paid 1 FUSD, the merchant's whole budget", { tx: within.transaction });
+
+    const overMerchant = await fosayFetch(agent, `${api.url}/report`, {}, { memo: 'report, merchant cap reached' });
+    if (overMerchant.kind !== 'approval_requested' || overMerchant.reason !== 'over_recipient_budget') {
+      throw new Error('payment over the merchant cap was not turned into an approval request');
+    }
+    step("agent asked for approval: the merchant's 1 FUSD is used up, though 2 FUSD of budget is left", {
+      intentId: overMerchant.intentId,
+      reason: overMerchant.reason,
+      tx: overMerchant.hash,
+    });
     report.ok = true;
   } finally {
     await api.close();

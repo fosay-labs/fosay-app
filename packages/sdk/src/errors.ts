@@ -13,6 +13,7 @@ export const MANDATE_ERRORS = {
   4108: 'RecipientNotAllowed',
   4109: 'BudgetExceeded',
   4110: 'MathOverflow',
+  4111: 'RecipientLimitExceeded',
 } as const;
 
 /** fosay-approvals error codes (SPEC §5). */
@@ -61,6 +62,7 @@ export const ERROR_HINTS: Partial<Record<FosayErrorCode, string>> = {
   BudgetExceeded: 'Over the rolling budget: ask the owner for approval instead.',
   PerTxLimitExceeded: 'Over the per-payment cap: ask the owner for approval instead.',
   RecipientNotAllowed: 'Recipient is not on the mandate allowlist.',
+  RecipientLimitExceeded: "Over this recipient's own budget: ask the owner for approval instead.",
   Paused: 'The owner has paused this agent.',
   SignerMissing: 'The agent key did not authorize this payment.',
   NotInstalled: 'No mandate on this rule (the agent may have been revoked).',

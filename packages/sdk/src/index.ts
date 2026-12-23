@@ -24,11 +24,13 @@ export {
   TOKEN_DECIMALS,
   fromBaseUnits,
   mandateParamsToScVal,
+  recipientLimitsToScVal,
   scv,
   toBaseUnits,
   validateMandateParams,
+  validateRecipientLimits,
 } from './scval';
-export type { MandateParamsInput } from './scval';
+export type { MandateParamsInput, RecipientLimit } from './scval';
 export {
   NULL_ACCOUNT,
   addressAuthEntries,

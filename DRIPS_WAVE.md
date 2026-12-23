@@ -63,7 +63,7 @@ anything bigger waits for your passkey.
 | 3   | Demo video (3 min, real testnet run)                                 | https://github.com/fosay-labs/fosay-app/blob/main/media/fosay-demo.mp4                                      |
 | 4   | Contracts repository                                                 | https://github.com/fosay-labs/fosay-contract                                                                |
 | 5   | App, SDK, MCP and API repository                                     | https://github.com/fosay-labs/fosay-app                                                                     |
-| 6   | `fosay-mandate-policy` on Stellar Expert                             | https://stellar.expert/explorer/testnet/contract/CABMDEJEXOIBR4F6TDIYQ7CA5GFENXAYDRA4WH7V4QR7PAMTFIEQWWQ5   |
+| 6   | `fosay-mandate-policy` on Stellar Expert                             | https://stellar.expert/explorer/testnet/contract/CB7D533QIWR2NEJ4OPZWDK4ZDNT5EI5EZ2MYCZVW2Y3ZA4PSBWCBOWTR   |
 | 7   | `fosay-approvals` on Stellar Expert                                  | https://stellar.expert/explorer/testnet/contract/CAZDF7XQSKLZK5JG4FPCG6ZSGK3C4ZGNBKHU3VYDPQSZWLX2HPRXJCIU   |
 | 8   | Agent's x402 payment, settled by the official facilitator (demo run) | https://stellar.expert/explorer/testnet/tx/df378df9ccb46b06b58fd475a00751560315dad57d2340606049e2b94632cc1e |
 | 9   | Owner's passkey approval of request #9 (demo run)                    | https://stellar.expert/explorer/testnet/tx/ef9f1a6494246bca00f5e416c2c860aa017fcb6ec34690178d0a9ebcb95d560c |

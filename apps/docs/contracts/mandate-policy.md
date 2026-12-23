@@ -4,7 +4,7 @@ An OpenZeppelin smart-account policy (`stellar_accounts::policies::Policy`) for 
 `:pay` rule. One deployment serves every wallet. State is keyed by
 `(smart_account, context_rule_id)`.
 
-Testnet: [`CABMDEJEXOIBR4F6TDIYQ7CA5GFENXAYDRA4WH7V4QR7PAMTFIEQWWQ5`](https://stellar.expert/explorer/testnet/contract/CABMDEJEXOIBR4F6TDIYQ7CA5GFENXAYDRA4WH7V4QR7PAMTFIEQWWQ5)
+Testnet: [`CB7D533QIWR2NEJ4OPZWDK4ZDNT5EI5EZ2MYCZVW2Y3ZA4PSBWCBOWTR`](https://stellar.expert/explorer/testnet/contract/CB7D533QIWR2NEJ4OPZWDK4ZDNT5EI5EZ2MYCZVW2Y3ZA4PSBWCBOWTR)
 · Source: [`contracts/mandate-policy`](https://github.com/fosay-labs/fosay-contract/tree/main/contracts/mandate-policy)
 
 ## Constants
@@ -86,7 +86,22 @@ pub fn update_mandate(e: &Env, smart_account: Address, context_rule_id: u32,
 ```
 
 Changes the limits (web app: **Edit limits**). Same validation as `install`. Keeps the token,
-period, pause flag and spend so far. Event `MandateUpdated`. Errors `NotInstalled`, `InvalidParams`.
+period, pause flag, recipient limits and spend so far. The new budget and allowlist must still
+fit the recipient limits. Event `MandateUpdated`. Errors `NotInstalled`, `InvalidParams`.
+
+### `set_recipient_limits`
+
+```rust
+pub fn set_recipient_limits(e: &Env, smart_account: Address, context_rule_id: u32,
+                            recipient_limits: Vec<RecipientLimit>, mandate_hash: BytesN<32>)
+```
+
+Gives up to 5 recipients their own rolling budget (`RecipientLimit { to, budget }`) over the
+mandate's period, inside the mandate budget. A payment over it fails with
+`RecipientLimitExceeded` and the agent asks for approval instead. The list replaces the current
+one; spend already counted for a recipient that stays is kept. Each budget must be in
+1..=the mandate budget, no recipient twice, and on the allowlist if there is one
+(`InvalidParams`). Event `RecipientLimitsSet`. SDK: `FosayClient.setRecipientLimitsInvoke`.
 
 ## Functions anyone calls
 
@@ -105,7 +120,7 @@ a direct footprint TTL operation. Error `NotInstalled`.
 pub fn get_mandate(e: &Env, smart_account: Address, context_rule_id: u32) -> MandateData
 ```
 
-Returns `{ token, budget, period_ledgers, max_per_tx, recipients, mandate_hash, paused, buckets }`.
+Returns `{ token, budget, period_ledgers, max_per_tx, recipients, mandate_hash, paused, buckets, recipient_limits }`.
 
 ### `remaining_budget`
 
@@ -115,6 +130,15 @@ pub fn remaining_budget(e: &Env, smart_account: Address, context_rule_id: u32) -
 
 `budget - spent_in_window`, or 0 when paused. The agent calls it to decide between paying and asking.
 
+### `remaining_for`
+
+```rust
+pub fn remaining_for(e: &Env, smart_account: Address, context_rule_id: u32, to: Address) -> i128
+```
+
+What the agent can still pay `to`: `remaining_budget`, capped by `to`'s own remaining budget if
+it has a limit, and 0 if `to` is off a non-empty allowlist. The agent's x402 preflight calls it
+for recipients that have a limit.
 ## Errors
 
-4100–4110. See [Error codes](./errors).
+4100–4111. See [Error codes](./errors).

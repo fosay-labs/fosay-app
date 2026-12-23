@@ -1,4 +1,3 @@
-import { TESTNET } from '@fosay/sdk';
 import type { rpc } from '@stellar/stellar-sdk';
 import { Contract } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +7,7 @@ import { createIndexer } from '../indexer/poller';
 import { silentLogger } from '../log';
 import { fixtureEvents } from './decode.test';
 import { testDb } from './testdb';
+import { FIXTURE_NET } from './fixture-net';
 
 function fakeServer(pages: ReturnType<typeof fixtureEvents>['events'][]) {
   let i = 0;
@@ -30,7 +30,7 @@ function fakeServer(pages: ReturnType<typeof fixtureEvents>['events'][]) {
 describe('indexer poller on real testnet events', () => {
   it('mirrors intents, mandates and payments, with cursor and push hook', async () => {
     const { token, events } = fixtureEvents();
-    const cfg = { ...TESTNET, usdcId: token };
+    const cfg = { ...FIXTURE_NET, usdcId: token };
     const db = await testDb();
     const onProposed = vi.fn(async () => undefined);
     const server = fakeServer([events.slice(0, 10), events.slice(10)]);
@@ -61,7 +61,7 @@ describe('indexer poller on real testnet events', () => {
     const server = fakeServer([events, events]);
     const indexer = createIndexer({
       db,
-      cfg: { ...TESTNET, usdcId: token },
+      cfg: { ...FIXTURE_NET, usdcId: token },
       server,
       log: silentLogger,
       startLedger: 1,
