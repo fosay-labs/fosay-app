@@ -6,18 +6,46 @@ import type { FosayConfig } from './config';
 import { addressCredentials } from './credentials';
 import { FosayError } from './errors';
 
+/** A `:pay` rule for one more asset: its token contract and the rule's id. */
+export interface AssetRule {
+  token: string;
+  payRule: number;
+}
+
 /** Which wallet and rules an agent acts through. */
 export interface AgentIdentity {
   wallet: string;
+  /** The `:pay` rule for the configured USDC token (`cfg.usdcId`). */
   payRule: number;
   askRule: number;
+  /**
+   * `:pay` rules for other assets (EURC, XLM, …), one per token, each with its own
+   * mandate. The contracts need nothing more: SPEC §2 "More than one asset".
+   */
+  assets?: AssetRule[];
+}
+
+/** The `:pay` rule that covers `token` for this agent, or `undefined` if none does. */
+export function payRuleFor(
+  cfg: Pick<FosayConfig, 'usdcId'>,
+  id: AgentIdentity,
+  token: string,
+): number | undefined {
+  if (token === cfg.usdcId) return id.payRule;
+  return id.assets?.find((a) => a.token === token)?.payRule;
+}
+
+/** Every token the agent has a budget in, USDC first. */
+export function agentAssets(cfg: Pick<FosayConfig, 'usdcId'>, id: AgentIdentity): AssetRule[] {
+  const extra = (id.assets ?? []).filter((a) => a.token !== cfg.usdcId);
+  return [{ token: cfg.usdcId, payRule: id.payRule }, ...extra];
 }
 
 export type AgentAction = 'transfer' | 'propose' | 'cancel';
 
 /**
  * Decides whether the agent may sign `entry`, and under which rule. The agent signs
- * only: `USDC.transfer(wallet, …)` → `[payRule]`, `approvals.propose(wallet, …)` and
+ * only: `<token>.transfer(wallet, …)` for a token it has a `:pay` rule for → `[that rule]`, `approvals.propose(wallet, …)` and
  * `approvals.cancel(id)` → `[askRule]`, each with no sub-invocations, for its own wallet.
  * Anything else throws `REFUSED_ENTRY`.
  */
@@ -44,8 +72,9 @@ export function classifyAgentEntry(
   const args = call.args;
   const firstArg = args[0] ? String(scValToNative(args[0])) : undefined;
 
-  if (contract === cfg.usdcId && name === 'transfer' && args.length === 3 && firstArg === id.wallet) {
-    return { action: 'transfer', contextRuleIds: [id.payRule] };
+  const payRule = payRuleFor(cfg, id, contract);
+  if (payRule !== undefined && name === 'transfer' && args.length === 3 && firstArg === id.wallet) {
+    return { action: 'transfer', contextRuleIds: [payRule] };
   }
   if (contract === cfg.approvalsId && name === 'propose' && firstArg === id.wallet) {
     return { action: 'propose', contextRuleIds: [id.askRule] };

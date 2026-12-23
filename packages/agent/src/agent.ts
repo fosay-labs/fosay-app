@@ -3,6 +3,8 @@ import {
   FosayClient,
   FosayError,
   addressAuthEntries,
+  agentAssets,
+  payRuleFor,
   assembleWithAuth,
   buildInvoke,
   latestLedger,
@@ -52,6 +54,20 @@ export interface ProposeInput {
   amount: bigint;
   memo: string;
   ttlLedgers?: number;
+  /** Token to ask for; defaults to USDC. The agent needs a `:pay` rule for it. */
+  token?: string;
+}
+
+/** One asset the agent has a budget in. */
+export interface AssetStatus {
+  token: string;
+  payRule: number;
+  balance: bigint;
+  budget: bigint;
+  remaining: bigint;
+  maxPerTx: bigint;
+  periodLedgers: number;
+  paused: boolean;
 }
 
 export interface AgentStatus {
@@ -66,6 +82,8 @@ export interface AgentStatus {
   periodLedgers: number;
   paused: boolean;
   pendingRequests: number;
+  /** Every asset with a budget, USDC first (the fields above repeat USDC's). */
+  assets: AssetStatus[];
 }
 
 export interface FosayAgentOptions {
@@ -97,40 +115,64 @@ export class FosayAgent {
     return this.client.remainingBudget(this.identity.wallet, this.identity.payRule);
   }
 
-  async status(): Promise<AgentStatus> {
-    const { wallet, payRule, askRule } = this.identity;
-    const [mandate, remaining, balance, pendingRequests] = await Promise.all([
+  /** Budget, balance and limits for one asset's `:pay` rule. */
+  async assetStatus(token: string, payRule: number): Promise<AssetStatus> {
+    const { wallet } = this.identity;
+    const [mandate, remaining, balance] = await Promise.all([
       this.client.getMandate(wallet, payRule),
       this.client.remainingBudget(wallet, payRule),
-      this.client.tokenBalance(wallet),
-      this.client.pendingCount(wallet),
+      this.client.tokenBalance(wallet, token),
     ]);
-    if (mandate.token !== this.opts.cfg.usdcId) {
-      throw new FosayError(
-        'INVALID_INPUT',
-        `mandate token ${mandate.token} differs from configured ${this.opts.cfg.usdcId}`,
-      );
+    if (mandate.token !== token) {
+      throw new FosayError('INVALID_INPUT', `rule ${payRule} is for ${mandate.token}, not ${token}`);
     }
     return {
-      wallet,
+      token,
       payRule,
-      askRule,
-      agentPublicKey: this.signer.publicKeyHex,
       balance,
       budget: mandate.budget,
       remaining,
       maxPerTx: mandate.maxPerTx,
       periodLedgers: mandate.periodLedgers,
       paused: mandate.paused,
+    };
+  }
+
+  async status(): Promise<AgentStatus> {
+    const { wallet, payRule, askRule } = this.identity;
+    const [assets, pendingRequests] = await Promise.all([
+      Promise.all(agentAssets(this.opts.cfg, this.identity).map((a) => this.assetStatus(a.token, a.payRule))),
+      this.client.pendingCount(wallet),
+    ]);
+    const usdc = assets[0];
+    if (!usdc) throw new FosayError('INVALID_INPUT', 'no USDC rule');
+    return {
+      wallet,
+      payRule,
+      askRule,
+      agentPublicKey: this.signer.publicKeyHex,
+      balance: usdc.balance,
+      budget: usdc.budget,
+      remaining: usdc.remaining,
+      maxPerTx: usdc.maxPerTx,
+      periodLedgers: usdc.periodLedgers,
+      paused: usdc.paused,
       pendingRequests,
+      assets,
     };
   }
 
   /** Opens an approval request on the wallet's queue (agent `:ask` rule). */
   async propose(input: ProposeInput): Promise<{ intentId: bigint; hash: string }> {
     if (input.amount <= 0n) throw new FosayError('InvalidAmount', 'amount must be positive');
-    const mandate = await this.client.getMandate(this.identity.wallet, this.identity.payRule);
+    const token = input.token ?? this.opts.cfg.usdcId;
+    const payRule = payRuleFor(this.opts.cfg, this.identity, token);
+    if (payRule === undefined) {
+      throw new FosayError('INVALID_INPUT', `asset ${token} has no budget on this wallet`);
+    }
+    const mandate = await this.client.getMandate(this.identity.wallet, payRule);
     const spec = this.client.proposeInvoke({
+      token,
       wallet: this.identity.wallet,
       to: input.to,
       amount: input.amount,

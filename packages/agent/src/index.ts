@@ -6,7 +6,7 @@ export {
   clampMemo,
   relayerSubmitter,
 } from './agent';
-export type { AgentStatus, FosayAgentOptions, ProposeInput, Submitter } from './agent';
+export type { AgentStatus, AssetStatus, FosayAgentOptions, ProposeInput, Submitter } from './agent';
 export { findFosayError, fosayFetch } from './fetch';
 export type { FosayFetchOptions, FosayFetchResult } from './fetch';
 export { expandHome, generateAgentKey, keyInfo, loadAgentSecret } from './keys';
@@ -16,6 +16,7 @@ export {
   encodePairing,
   loadAgentRuntime,
   loadIdentity,
+  parseAssetRules,
   pairingSchema,
   savePairing,
   walletFile,

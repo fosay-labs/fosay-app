@@ -1,6 +1,7 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import type { PaymentPayloadResult, PaymentRequirements, SchemeNetworkClient } from '@x402/core/types';
 
+import { payRuleFor } from '../auth';
 import type { AgentSigner } from '../auth';
 import type { FosayClient } from '../clients';
 import { FosayError } from '../errors';
@@ -10,6 +11,8 @@ import { addressAuthEntries, assembleWithAuth, buildInvoke, latestLedger, simula
 export const LEDGER_SECONDS = 5;
 
 export interface PaymentPreflight {
+  /** Token contract the API asked to be paid in. */
+  asset: string;
   amount: bigint;
   payTo: string;
   remaining: bigint;
@@ -57,14 +60,17 @@ export class FosayExactStellarScheme implements SchemeNetworkClient {
 
   private async create(x402Version: number, req: PaymentRequirements): Promise<PaymentPayloadResult> {
     const cfg = this.client.cfg;
-    const { wallet, payRule } = this.signer.identity;
+    const { wallet } = this.signer.identity;
     if (req.scheme !== 'exact') throw new FosayError('INVALID_INPUT', `unsupported scheme ${req.scheme}`);
     if (req.network !== x402Network(cfg.network) && req.network !== 'stellar:*')
       throw new FosayError('INVALID_INPUT', `wrong network ${req.network}`);
     if (req.extra?.['areFeesSponsored'] !== true)
       throw new FosayError('INVALID_INPUT', 'exact scheme requires areFeesSponsored: true');
-    if (req.asset !== cfg.usdcId)
-      throw new FosayError('INVALID_INPUT', `asset ${req.asset} is not the mandate token`);
+    const payRule = payRuleFor(cfg, this.signer.identity, req.asset);
+    if (payRule === undefined)
+      throw new FosayError('INVALID_INPUT', `asset ${req.asset} has no budget on this wallet`, {
+        asset: req.asset,
+      });
     if (!/^\d+$/.test(req.amount) || BigInt(req.amount) <= 0n)
       throw new FosayError('INVALID_INPUT', `invalid amount ${req.amount}`);
     if (!StrKey.isValidEd25519PublicKey(req.payTo) && !StrKey.isValidContract(req.payTo))
@@ -76,6 +82,8 @@ export class FosayExactStellarScheme implements SchemeNetworkClient {
       this.client.getMandate(wallet, payRule),
       this.client.remainingBudget(wallet, payRule),
     ]);
+    if (mandate.token !== req.asset)
+      throw new FosayError('INVALID_INPUT', `rule ${payRule} is for ${mandate.token}, not ${req.asset}`);
     if (mandate.paused) throw new FosayError('Paused', 'The owner has paused this agent.');
     if (mandate.recipients.length > 0 && !mandate.recipients.includes(req.payTo))
       throw new FosayError('RecipientNotAllowed', 'Recipient is not on the mandate allowlist.', {
@@ -83,6 +91,7 @@ export class FosayExactStellarScheme implements SchemeNetworkClient {
       });
     const over = (reason: PaymentPreflight['reason']): never => {
       const details: PaymentPreflight = {
+        asset: req.asset,
         amount,
         payTo: req.payTo,
         remaining,
@@ -100,7 +109,7 @@ export class FosayExactStellarScheme implements SchemeNetworkClient {
 
     // Build, simulate, sign the wallet's auth entry with the agent key, re-simulate.
     const server = this.client.server;
-    const tx = buildInvoke(cfg, this.client.transferInvoke(wallet, req.payTo, amount));
+    const tx = buildInvoke(cfg, this.client.transferInvoke(wallet, req.payTo, amount, req.asset));
     const sim = await simulate(server, tx);
     const entries = addressAuthEntries(sim);
     if (entries.length !== 1)

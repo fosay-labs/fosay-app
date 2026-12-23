@@ -126,7 +126,12 @@ describe('fosayFetch pay-or-ask', () => {
       const fetchImpl = paywall(amount);
       const r = await fosayFetch(agent, URL_, { method: 'post' }, { ...opts, fetchImpl });
       expect(r).toMatchObject({ kind: 'approval_requested', intentId: 9n, amount, payTo, reason });
-      expect(propose).toHaveBeenCalledWith({ to: payTo, amount, memo: `x402 POST ${URL_}` });
+      expect(propose).toHaveBeenCalledWith({
+        token: TESTNET.usdcId,
+        to: payTo,
+        amount,
+        memo: `x402 POST ${URL_}`,
+      });
       expect(fetchImpl).toHaveBeenCalledTimes(1);
     }
   });

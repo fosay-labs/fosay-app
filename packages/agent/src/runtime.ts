@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { FosayError, decodePairing, encodePairing, loadConfigFromEnv, pairingSchema } from '@fosay/sdk';
-import type { AgentIdentity, FosayConfig, Pairing } from '@fosay/sdk';
+import type { AgentIdentity, AssetRule, FosayConfig, Pairing } from '@fosay/sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 
 import { FosayAgent } from './agent';
 import { expandHome, keyInfo, loadAgentSecret } from './keys';
@@ -27,15 +28,48 @@ export function savePairing(env: Env, p: Pairing, secret: string): string {
   return file;
 }
 
-/** Wallet + rules from env (`FOSAY_WALLET`, `FOSAY_PAY_RULE_ID`, `FOSAY_ASK_RULE_ID`) or the pairing file. */
+/**
+ * Extra `:pay` rules from `FOSAY_ASSET_RULES`: comma-separated `<token C…>:<rule id>`,
+ * e.g. `CEURC…:3,CXLM…:5`.
+ */
+export function parseAssetRules(value: string | undefined): AssetRule[] | undefined {
+  if (!value?.trim()) return undefined;
+  const rules = value.split(',').map((part) => {
+    const [token, rule, ...rest] = part.trim().split(':');
+    const payRule = Number(rule);
+    if (
+      !token ||
+      !StrKey.isValidContract(token) ||
+      !Number.isInteger(payRule) ||
+      payRule < 0 ||
+      rest.length
+    ) {
+      throw new FosayError(
+        'INVALID_INPUT',
+        `FOSAY_ASSET_RULES entry "${part.trim()}" is not <token C…>:<rule id>`,
+      );
+    }
+    return { token, payRule };
+  });
+  if (new Set(rules.map((r) => r.token)).size !== rules.length) {
+    throw new FosayError('INVALID_INPUT', 'FOSAY_ASSET_RULES lists a token twice');
+  }
+  return rules;
+}
+
+/**
+ * Wallet + rules from env (`FOSAY_WALLET`, `FOSAY_PAY_RULE_ID`, `FOSAY_ASK_RULE_ID`, optional
+ * `FOSAY_ASSET_RULES`) or the pairing file.
+ */
 export function loadIdentity(env: Env): AgentIdentity {
+  const envAssets = parseAssetRules(env['FOSAY_ASSET_RULES']);
   if (env['FOSAY_WALLET']) {
     const payRule = Number(env['FOSAY_PAY_RULE_ID']);
     const askRule = Number(env['FOSAY_ASK_RULE_ID']);
     if (!Number.isInteger(payRule) || !Number.isInteger(askRule)) {
       throw new FosayError('INVALID_INPUT', 'FOSAY_PAY_RULE_ID and FOSAY_ASK_RULE_ID must be integers');
     }
-    return { wallet: env['FOSAY_WALLET'], payRule, askRule };
+    return { wallet: env['FOSAY_WALLET'], payRule, askRule, ...(envAssets ? { assets: envAssets } : {}) };
   }
   const file = walletFile(env);
   if (!fs.existsSync(file)) {
@@ -45,7 +79,8 @@ export function loadIdentity(env: Env): AgentIdentity {
     );
   }
   const p = pairingSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
-  return { wallet: p.wallet, payRule: p.payRule, askRule: p.askRule };
+  const assets = envAssets ?? p.assets;
+  return { wallet: p.wallet, payRule: p.payRule, askRule: p.askRule, ...(assets ? { assets } : {}) };
 }
 
 export interface AgentRuntime {

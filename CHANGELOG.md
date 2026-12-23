@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Budgets in more than one asset: the agent can carry extra `:pay` rules, one per token
+  (`assets` in the identity and pairing code, or `FOSAY_ASSET_RULES`). `fosayFetch` pays in
+  the asset the API asks for from that asset's budget, approval requests keep the asset,
+  `status()` lists every asset, and the signing allowlist only signs a token's transfer under
+  its own rule. Contracts unchanged (they already allowed this).
+
 ## [0.1.0-testnet] - 2026-11-09
 
 First testnet release, against `fosay-contract` v0.1.0-testnet.

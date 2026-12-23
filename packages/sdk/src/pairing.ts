@@ -14,6 +14,17 @@ export const pairingSchema = z.object({
   payRule: z.number().int().nonnegative(),
   askRule: z.number().int().nonnegative(),
   agentPublicKey: z.string().regex(/^[0-9a-f]{64}$/, '32-byte hex Ed25519 public key'),
+  /** `:pay` rules for assets other than USDC, one per token (optional). */
+  assets: z
+    .array(
+      z.object({
+        token: z.string().refine((v) => StrKey.isValidContract(v), 'token must be a C… address'),
+        payRule: z.number().int().nonnegative(),
+      }),
+    )
+    .max(8)
+    .refine((a) => new Set(a.map((x) => x.token)).size === a.length, 'one rule per token')
+    .optional(),
 });
 export type Pairing = z.infer<typeof pairingSchema>;
 
