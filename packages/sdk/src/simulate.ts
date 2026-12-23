@@ -2,6 +2,7 @@ import { Account, Operation, TransactionBuilder, rpc, scValToNative } from '@ste
 import type { Transaction, xdr } from '@stellar/stellar-sdk';
 
 import type { FosayConfig } from './config';
+import { isAddressCredentials } from './credentials';
 import { FosayError, decodeError, decodeSimulationError } from './errors';
 
 /** Source used for simulation-only transactions (the payer is an address-auth entry). */
@@ -66,7 +67,7 @@ export function hostFunction(tx: Transaction): xdr.HostFunction {
 export function addressAuthEntries(
   sim: rpc.Api.SimulateTransactionSuccessResponse,
 ): xdr.SorobanAuthorizationEntry[] {
-  return (sim.result?.auth ?? []).filter((e) => e.credentials.type === 'sorobanCredentialsAddress');
+  return (sim.result?.auth ?? []).filter((e) => isAddressCredentials(e.credentials));
 }
 
 /** Rebuilds `tx` with signed auth entries, re-simulates (enforcing) and assembles it. */

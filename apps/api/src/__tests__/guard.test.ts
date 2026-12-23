@@ -57,6 +57,15 @@ const addrAuth = (who: string) =>
       subInvocations: [],
     }),
   });
+const addrAuthV2 = (who: string) =>
+  new xdr.SorobanAuthorizationEntry({
+    credentials: (() => {
+      const c = addrAuth(who).credentials;
+      if (c.type !== 'sorobanCredentialsAddress') throw new Error('unreachable');
+      return xdr.SorobanCredentials.sorobanCredentialsAddressV2(c.address);
+    })(),
+    rootInvocation: addrAuth(who).rootInvocation,
+  });
 const sourceAuth = () =>
   new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
@@ -80,6 +89,9 @@ describe('relayer guard', () => {
     it(`allows ${name}`, async () => {
       expect(await checkRelayRequest(deps, fn, [addrAuth(wallet)])).toMatchObject({ ok: true });
     });
+    it(`allows ${name} with V2 address credentials`, async () => {
+      expect(await checkRelayRequest(deps, fn, [addrAuthV2(wallet)])).toMatchObject({ ok: true });
+    });
   }
 
   const denied: [string, xdr.HostFunction, xdr.SorobanAuthorizationEntry[], RegExp][] = [
@@ -92,6 +104,12 @@ describe('relayer guard', () => {
     ['non-OZ deploy', deploy('ab'.repeat(32)), [], /canonical OZ/],
     ['source-account auth', invoke(TESTNET.approvalsId, 'execute'), [sourceAuth()], /source-account/],
     ['auth for the relayer', invoke(TESTNET.approvalsId, 'execute'), [addrAuth(relayer)], /relayer account/],
+    [
+      'V2 auth for the relayer',
+      invoke(TESTNET.approvalsId, 'execute'),
+      [addrAuthV2(relayer)],
+      /relayer account/,
+    ],
     [
       'too many entries',
       invoke(TESTNET.approvalsId, 'execute'),
