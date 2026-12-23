@@ -31,6 +31,14 @@ const entry = (root: xdr.SorobanAuthorizedInvocation, who = wallet) =>
     ),
     rootInvocation: root,
   });
+const toV2 = (e: xdr.SorobanAuthorizationEntry) => {
+  const c = e.credentials;
+  if (c.type !== 'sorobanCredentialsAddress') throw new Error('unreachable');
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(c.address),
+    rootInvocation: e.rootInvocation,
+  });
+};
 const a = (s: string) => new Address(s).toScVal();
 const u64 = (n: bigint) => nativeToScVal(n, { type: 'u64' });
 const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
@@ -47,6 +55,12 @@ describe('decodeApprovalAuth', () => {
       to,
       amount: 25_000_000n,
     });
+  });
+
+  it('decodes the same approval from V2 address credentials', () => {
+    expect(decodeApprovalAuth([toV2(entry(execute()))], expected)).toEqual(
+      decodeApprovalAuth([entry(execute())], expected),
+    );
   });
 
   it('rejects every other shape', () => {
