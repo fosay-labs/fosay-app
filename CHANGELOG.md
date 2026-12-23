@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Keeper workflow and `keeper:once`: renews contract and wallet TTLs daily from GitHub Actions,
+  with no database or server, so a stopped hosted API can no longer let entries be archived.
+
 ## [0.1.0-testnet] - 2026-11-09
 
 First testnet release, against `fosay-contract` v0.1.0-testnet.
