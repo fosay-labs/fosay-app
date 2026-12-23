@@ -64,6 +64,7 @@ Run it yourself: `pnpm --filter @fosay/demo live` (Node 22; it only needs intern
 | [`packages/sdk`](packages/sdk) `@fosay/sdk`       | Contract clients, the **x402 payer scheme for smart accounts**, agent auth-entry signing with an allowlist, readable contract errors (`BudgetExceeded`, `PerTxLimitExceeded`, …), mandate hashing, pairing codes. Runs in Node and the browser. |
 | [`packages/agent`](packages/agent) `@fosay/agent` | Agent runtime: key file (0600), pay-or-ask `fosayFetch` (pays HTTP 402 within the mandate, otherwise opens an approval request), `fosay-agent` CLI.                                                                                             |
 | [`packages/mcp`](packages/mcp) `@fosay/mcp`       | MCP server (stdio) with five tools: `fosay_wallet_status`, `fosay_fetch_paid`, `fosay_request_approval`, `fosay_approval_status`, `fosay_cancel_request`.                                                                                       |
+| [`packages/tools`](packages/tools) `@fosay/tools` | The same five wallet tools for agent frameworks: **Vercel AI SDK**, **OpenAI Agents SDK** and **LangChain.js / LangGraph.js**, from one shared definition (the MCP server uses it too).                                                         |
 | [`apps/api`](apps/api) `@fosay/api`               | Hono + Postgres: event indexer, Web Push, fee-paying **relayer** (FOSAY-only guard, fee cap, rate limits), **TTL keeper**, read API, pairing.                                                                                                   |
 | [`apps/web`](apps/web) `@fosay/web`               | Next.js PWA, exported as a static site: create a passkey wallet, connect an agent, dashboard, approvals with an **auth-entry decoder** that shows exactly what the passkey will sign, pause / edit / revoke.                                    |
 | [`apps/docs`](apps/docs) `@fosay/docs`            | Documentation site (VitePress), served at `/fosay-app/docs/` next to the web app.                                                                                                                                                               |
@@ -130,6 +131,20 @@ Use it from an MCP client (Claude Desktop / Claude Code `mcpServers` entry):
 }
 ```
 
+Or give the tools straight to your agent framework with `@fosay/tools`:
+
+```ts
+import { loadAgentRuntime } from '@fosay/agent';
+import { fosayAiSdkTools } from '@fosay/tools/ai-sdk'; // Vercel AI SDK
+import { fosayOpenAIAgentTools } from '@fosay/tools/openai-agents'; // OpenAI Agents SDK
+import { fosayLangChainTools } from '@fosay/tools/langchain'; // LangChain.js / LangGraph.js
+
+const { agent } = loadAgentRuntime(process.env);
+await generateText({ model, tools: fosayAiSdkTools(agent), prompt: 'Buy the report under 1 USDC' });
+```
+
+See [Agent frameworks](apps/docs/developers/agent-frameworks.md) for all three.
+
 The agent key stays in `~/.fosay/agent.key` on the agent's machine; tools never return it.
 
 ## Tests
@@ -138,8 +153,8 @@ The agent key stays in `~/.fosay/agent.key` on the agent's machine; tools never 
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-102 tests: sdk 23, agent 10, mcp 5, api 54 (on PGlite, with real testnet events and transaction
-envelopes as fixtures), web 10. CI runs all of them on every push and pull request.
+135 tests: sdk 26, agent 10, mcp 5, tools 12, demo 5, api 66 (on PGlite, with real testnet events and
+transaction envelopes as fixtures), web 11. CI runs all of them on every push and pull request.
 
 **Testnet walkthrough (2026-11-09),** real Chromium with a virtual passkey, run twice: once
 against the dev servers, once in the production layout (static site under `/fosay-app/` on one
