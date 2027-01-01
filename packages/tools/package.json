@@ -40,6 +40,6 @@
   "devDependencies": {
     "@langchain/core": "1.5.7",
     "@openai/agents": "0.25.0",
-    "ai": "7.1.18"
+    "ai": "7.1.22"
   }
 }
