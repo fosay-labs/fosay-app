@@ -32,15 +32,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter @fosay/api...
       - name: Restore known wallets
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .keeper/state.json
           key: fosay-keeper-${{ github.run_id }}
@@ -53,7 +53,7 @@ jobs:
         run: pnpm --filter @fosay/api keeper:once
       - name: Save known wallets
         if: always() && github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .keeper/state.json
           key: fosay-keeper-${{ github.run_id }}
